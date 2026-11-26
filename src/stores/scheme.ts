@@ -46,7 +46,7 @@ export type { ProgressDiff }
 
 const SYNC_INTERVAL_MS = 10 * 60 * 1000
 
-/** Поля, которые можно патчить через updateStore (per-scheme; не user-global). */
+/** Fields patchable via updateStore (per-scheme; not user-global). */
 export type SchemeStorePatch = {
   done: Set<number>
   lastDoneIndex: number | null
@@ -84,7 +84,7 @@ export const useSchemeStore = defineStore('scheme', () => {
   const saving = ref(false)
   const lastSyncedAt = ref<string | null>(null)
   const pendingConflict = ref<ProgressConflict | null>(null)
-  /** Последний сверенный с сервером контент (в памяти на время сессии схемы). */
+  /** Last content synced with the server (in memory for the scheme session). */
   const syncedBaseline = shallowRef<ProgressContent | null>(null)
 
   let syncInterval: ReturnType<typeof setInterval> | null = null
@@ -372,7 +372,7 @@ export const useSchemeStore = defineStore('scheme', () => {
     return diffs
   }
 
-  /** dirty только если контент реально отличается от последнего sync. */
+  /** dirty only when content actually differs from the last sync. */
   function syncDirtyAndPersistLocal() {
     if (persistSuspended || !progressId.value) return
     const baseline = syncedBaseline.value
@@ -573,7 +573,7 @@ export const useSchemeStore = defineStore('scheme', () => {
     writeLocalNow()
   }
 
-  /** Сброс per-scheme настроек (не user-global locale / theme / markDone). */
+  /** Reset per-scheme settings (not user-global locale / theme / markDone). */
   function resetSchemeSettings() {
     const defaults = defaultProgressSettings()
     updateStore({
@@ -601,8 +601,8 @@ export const useSchemeStore = defineStore('scheme', () => {
   }
 
   /**
-   * «Не сохранять» на текущей схеме: вернуть lastSynced / syncedBaseline в LS,
-   * dirty=false. На сервер ничего не пушим.
+   * "Don't save" on the current scheme: restore lastSynced / syncedBaseline in LS,
+   * dirty=false. Do not push to the server.
    */
   function discardLocalDraft() {
     const userId = currentUserId.value
@@ -622,7 +622,7 @@ export const useSchemeStore = defineStore('scheme', () => {
     return true
   }
 
-  /** Выбросить все dirty-черновики пользователя (leave / sign-out discard). */
+  /** Discard all dirty drafts for the user (leave / sign-out discard). */
   function discardAllDirtyForUser(userId: string) {
     if (currentUserId.value === userId && dirty.value) {
       discardLocalDraft()

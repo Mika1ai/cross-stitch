@@ -1,4 +1,4 @@
-/** Дефолты полей из модалки «Настройки» (сброс / seed progress.settings). */
+/** Defaults for Settings modal fields (reset / seed progress.settings). */
 export type SchemeSettingsDefaults = {
   activeCodeColor: string
   gridSize: number
@@ -16,7 +16,7 @@ export type SchemeSettingsDefaults = {
 }
 
 export const SCHEME_SETTINGS_DEFAULTS: SchemeSettingsDefaults = {
-  // Акценты тулбара: один OKLab L как у activeCode (#e11d48), оттенки сохранены
+  // Toolbar accents: same OKLab L as activeCode (#e11d48), hues preserved
   activeCodeColor: '#e11d48ff',
   gridSize: 10,
   gridColor: '#898000ff',

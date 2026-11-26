@@ -31,6 +31,12 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - name: Test
+        run: pnpm test
+
+      - name: Check English-only (no Cyrillic outside ru.json)
+        run: pnpm check:cyrillic
+
       - name: Build
         run: pnpm build
         env:

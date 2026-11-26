@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
-import { SUPPORTED_LOCALES } from '../i18n'
+import { isAppLocale, SUPPORTED_LOCALES } from '../i18n'
 import { NAVIGATOR_ENABLED } from '../lib/feature-flags'
 import { formatSyncDiffMessage } from '../lib/sync-diff-message'
 import { useAuthStore } from '../stores/auth'
@@ -12,7 +12,7 @@ import { useUserSettingsStore } from '../stores/userSettings'
 
 const props = withDefaults(
   defineProps<{
-    /** `general` — user-global; `all` — плюс настройки схемы */
+    /** `general` — user-global; `all` — plus scheme settings */
     scope?: 'all' | 'general'
   }>(),
   { scope: 'all' },
@@ -44,6 +44,18 @@ const {
 const showSchemeSettings = computed(() => props.scope === 'all')
 const showSignOut = computed(() => Boolean(user.value))
 
+const localeOptions = computed(() =>
+  SUPPORTED_LOCALES.map((item) => ({
+    value: item.code,
+    label: t(`settings.language.native.${item.code}`),
+  })),
+)
+
+function onLocaleChange(value: string) {
+  if (!isAppLocale(value)) return
+  userSettings.patch({ locale: value })
+}
+
 const signOutOpen = ref(false)
 const signOutBusy = ref(false)
 
@@ -60,7 +72,7 @@ function patchStore<K extends keyof SchemeStorePatch>(
   schemeStore.updateStore({ [key]: value } as Pick<SchemeStorePatch, K>)
 }
 
-/** Локальный draft — можно очистить поле; на blur Input с min подставит 1. */
+/** Local draft — field may be cleared; on blur, Input with min restores 1. */
 const gridSizeText = ref(String(gridSize.value))
 
 watch(gridSize, (n) => {
@@ -125,18 +137,15 @@ async function onSignOutDiscard() {
         <h3 id="settings-general" class="settings-card__title">
           {{ t('settings.general.title') }}
         </h3>
-        <div
-          v-for="item in SUPPORTED_LOCALES"
-          :key="item.code"
-          class="settings-row"
-        >
-          <span class="settings-row__label">{{ item.nativeName }}</span>
-          <UiRadio
-            :checked="locale === item.code"
-            :aria-label="
-              t('settings.language.choose', { name: item.nativeName })
-            "
-            @click="userSettings.patch({ locale: item.code })"
+        <div class="settings-row">
+          <span class="settings-row__label">{{
+            t('settings.language.label')
+          }}</span>
+          <UiSelect
+            :model-value="locale"
+            :options="localeOptions"
+            :aria-label="t('settings.language.choose')"
+            @update:model-value="onLocaleChange"
           />
         </div>
         <div class="settings-row">

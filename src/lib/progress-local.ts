@@ -18,7 +18,7 @@ export type LocalProgressSnapshot = ProgressContent & {
   updatedAt: string
   dirty: boolean
   lastSyncedAt: string | null
-  /** Последний успешно сверенный с сервером снимок (для описаний leave / sign-out). */
+  /** Last snapshot successfully synced with the server (for leave / sign-out copy). */
   lastSynced: ProgressContent | null
 }
 

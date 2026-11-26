@@ -1,15 +1,16 @@
 :root {
-  /* Colors — тёмная тема по умолчанию */
+  /* Colors — dark theme by default */
   --color-bg: #161514;
   --color-surface: #22201e;
   --color-surface-hover: #2c2a27;
   --color-text: #f0efec;
   --color-text-muted: #9a9590;
+  --color-text-complete: #6a6866;
   --color-border: #3f3c38;
   --color-focus: #f0efec;
   --color-danger: #f97066;
   --color-overlay: color-mix(in srgb, #000 60%, transparent);
-  /* Checkerboard (alpha-превью в ColorPicker) */
+  /* Checkerboard (alpha preview in ColorPicker) */
   --color-checker-light: #3f3c38;
   --color-checker-dark: #1c1b1a;
   --border-width: 2px;
@@ -17,8 +18,7 @@
   /* Controls / ghost UI */
   --control-height: 2.25rem;
   --opacity-ghost: 0.85;
-  --opacity-disabled: 0.6;
-  /* Shadows */
+  --opacity-disabled: 0.6;  /* Shadows */
   --shadow-thumb: 0 0 0 var(--border-width) #ffffff14;
   --shadow-inset-border: inset 0 0 0 var(--border-width) var(--color-border);
   color-scheme: dark;
@@ -64,7 +64,7 @@
   --ease-out: ease;
 }
 
-/* Светлая тема */
+/* Light theme */
 :root[data-theme='light'] {
   color-scheme: light;
   --color-bg: #f7f6f4;
@@ -72,6 +72,7 @@
   --color-surface-hover: #f0efec;
   --color-text: #1c1b1a;
   --color-text-muted: #6b6864;
+  --color-text-complete: #afafaf;
   --color-border: #d8d5d0;
   --color-focus: #1c1b1a;
   --color-danger: #b42318;

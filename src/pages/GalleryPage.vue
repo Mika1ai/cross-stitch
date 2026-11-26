@@ -168,8 +168,8 @@ onMounted(() => {
 }
 
 .gallery-card__preview {
-  /* iOS 15 / iPhone 7: aspect-ratio + absolute img иногда схлопывается —
-     квадрат через padding-bottom надёжнее на старом WebKit */
+  /* iOS 15 / iPhone 7: aspect-ratio + absolute img can collapse —
+     padding-bottom square is more reliable on old WebKit */
   position: relative;
   width: 100%;
   height: 0;

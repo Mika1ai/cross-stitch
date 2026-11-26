@@ -37,6 +37,7 @@ declare module 'vue' {
     UiModal: typeof import('./components/ui/Modal.vue')['default']
     UiRadio: typeof import('./components/ui/Radio.vue')['default']
     UiScrollY: typeof import('./components/ui/ScrollY.vue')['default']
+    UiSelect: typeof import('./components/ui/Select.vue')['default']
     UiToggle: typeof import('./components/ui/Toggle.vue')['default']
   }
 }

@@ -30,7 +30,7 @@ export type UserProgressSettings = {
   showBlocks: boolean
   showNavigator: boolean
   showCompass: boolean
-  /** Режим прогресса: bake при zoom out (< 12px); на крупном зуме — обычный вид. */
+  /** Progress mode: bake on zoom out; normal view at large zoom. */
   showProgress: boolean
   compassFrom: SchemeCellPos | null
   compassTo: SchemeCellPos | null

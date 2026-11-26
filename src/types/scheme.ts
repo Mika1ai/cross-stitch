@@ -9,6 +9,6 @@ export type SchemeData = {
   width: number
   height: number
   palette: SchemePaletteEntry[]
-  /** Индексы в `palette`, длина `width * height`, порядок строк. */
+  /** Indices into `palette`, length `width * height`, row-major. */
   cells: number[]
 }

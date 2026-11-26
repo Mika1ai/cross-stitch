@@ -16,7 +16,7 @@ app.use(pinia)
 app.use(i18n)
 app.use(router)
 
-/* Тема/locale — userSettings; прогреть до mount, чтобы auth-страницы не мигали. */
+/* Theme/locale — userSettings; warm up before mount so auth pages do not flash. */
 useUserSettingsStore(pinia)
 
 const auth = useAuthStore(pinia)

@@ -11,7 +11,9 @@ import {
   ACCENT_STROKE_MIN,
   BASE_CELL,
   DBL_TAP_MS,
-  DONE_MARK_MIN_CELL_PX,
+  DETAIL_CELLS_IN_VIEW,
+  DONE_MARKS_CELLS_IN_VIEW,
+  FOCUS_ANIMATION_MS,
   LONG_PRESS_MS,
   ORIENT_HIDE_MS,
   ORIENT_MIN_THUMB_PX,
@@ -28,7 +30,9 @@ import {
   clampScale as clampScaleAt,
   clientToCell as clientToCellAt,
   getFitScale as getFitScaleAt,
+  focusCellsTarget,
   getMaxScale,
+  scaleForCellsInView,
   indexAt as indexAtXY,
   visibleCellRange as visibleCellRangeAt,
 } from './scheme-viewer/geometry'
@@ -36,6 +40,7 @@ import {
   buildNavRouteFromDone as buildNavRouteFromDoneAt,
   buildRouteBetween,
   cellCenter,
+  routeLabelHeight as routeLabelHeightAt,
 } from './scheme-viewer/routes'
 import type {
   CellFrame,
@@ -96,6 +101,14 @@ const orientRailVRef = ref<HTMLElement | null>(null)
 const orientRailHRef = ref<HTMLElement | null>(null)
 
 const scale = ref(1)
+/** Viewport size for reactive LOD thresholds (updated by ResizeObserver). */
+const viewSize = ref({ viewW: 0, viewH: 0 })
+
+function syncViewSize() {
+  const root = rootRef.value
+  if (!root) return
+  viewSize.value = { viewW: root.clientWidth, viewH: root.clientHeight }
+}
 const panX = ref(0)
 const panY = ref(0)
 
@@ -193,13 +206,12 @@ watch(showCompass, () => {
   scheduleDraw()
 })
 
-/** Режим вкл. + zoom out → bake; preference showProgress персистится, bake — нет. */
+/** Mode on + zoom out → bake; showProgress preference persists, bake does not. */
 const progressActive = computed(
-  () =>
-    showProgress.value && BASE_CELL * scale.value < DONE_MARK_MIN_CELL_PX,
+  () => showProgress.value && !zoomAtLeast(DONE_MARKS_CELLS_IN_VIEW),
 )
 
-/** Эффективный bake / цвет — пересобрать bitmap. */
+/** Effective bake / color — rebuild the bitmap. */
 watch(
   () => [progressActive.value, progressColor.value] as const,
   () => {
@@ -214,7 +226,7 @@ watch(done, () => {
   colorCanvas = buildColorCanvas()
 })
 
-/** Скрытый: крестики/progress-bake не показываем как done; Set не чистим. */
+/** Hidden: do not show crosses/progress-bake as done; do not clear the Set. */
 watch(hiddenCodes, () => {
   if (progressActive.value && colorCanvas) {
     colorCanvas = buildColorCanvas()
@@ -223,7 +235,7 @@ watch(hiddenCodes, () => {
 })
 
 function handleCompassTap(cell: { x: number; y: number }) {
-  // Уже есть полный путь — начинаем новый замер с этой клетки
+  // Full path already exists — start a new measurement from this cell
   if (compassFrom.value && compassTo.value) {
     schemeStore.updateStore({
       compassFrom: { x: cell.x, y: cell.y },
@@ -239,7 +251,54 @@ function handleCompassTap(cell: { x: number; y: number }) {
 
   if (compassFrom.value.x === cell.x && compassFrom.value.y === cell.y) return
 
+  const from = compassFrom.value
   schemeStore.updateStore({ compassTo: { x: cell.x, y: cell.y } })
+  focusCells(from, cell)
+}
+
+/** Compass turned on with a ready path — same focus as after tap 2. */
+watch(showCompass, (on, wasOn) => {
+  if (!on || wasOn || !compassFrom.value || !compassTo.value) return
+  focusCells(compassFrom.value, compassTo.value)
+})
+
+let focusRaf = 0
+
+function cancelFocusAnimation() {
+  if (focusRaf) cancelAnimationFrame(focusRaf)
+  focusRaf = 0
+}
+
+/** Fit the cell bbox into the centered viewport window. */
+function focusCells(a: { x: number; y: number }, b: { x: number; y: number }) {
+  const view = getViewSize()
+  if (!view) return
+
+  const target = focusCellsTarget({
+    a,
+    b,
+    viewW: view.viewW,
+    viewH: view.viewH,
+    schemeWidth: width,
+    schemeHeight: height,
+  })
+  const startScale = scale.value
+  const startPanX = panX.value
+  const startPanY = panY.value
+  const startTime = performance.now()
+
+  cancelFocusAnimation()
+  const step = (now: number) => {
+    const t = Math.min(1, (now - startTime) / FOCUS_ANIMATION_MS)
+    const k = 1 - (1 - t) ** 3
+    scale.value = startScale + (target.scale - startScale) * k
+    panX.value = startPanX + (target.panX - startPanX) * k
+    panY.value = startPanY + (target.panY - startPanY) * k
+    clampPan()
+    scheduleDraw()
+    focusRaf = t < 1 ? requestAnimationFrame(step) : 0
+  }
+  focusRaf = requestAnimationFrame(step)
 }
 
 function drawArrowHead(
@@ -274,6 +333,11 @@ function drawArrowHead(
   ctx.stroke()
 }
 
+function routeLabelHeight(route: NavRoute) {
+  const { viewW, viewH } = viewSize.value
+  return routeLabelHeightAt(route, viewW, viewH, scale.value)
+}
+
 function drawRoute(
   ctx: CanvasRenderingContext2D,
   route: NavRoute,
@@ -286,7 +350,7 @@ function drawRoute(
   const start = cellCenter(route.from.x, route.from.y)
   const mid = cellCenter(route.corner.x, route.corner.y)
   const lastSegment = route.segments[route.segments.length - 1]!
-  // Кончик стрелки — в центре клетки назначения
+  // Arrow tip — at the destination cell center
   const tip = cellCenter(route.to.x, route.to.y)
   const arrowSize = BASE_CELL * 0.32
 
@@ -304,8 +368,8 @@ function drawRoute(
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
 
-  // Угол Г-пути рисуем только если это реальный излом (не start и не цель).
-  // Иначе при соседней клетке по вертикали corner === to и линия уходит в центр цели.
+  // Draw the L-path corner only when it is a real bend (not start and not goal).
+  // Otherwise a vertically adjacent cell makes corner === to and the line hits the goal center.
   const cornerIsBend =
     (route.corner.x !== route.from.x || route.corner.y !== route.from.y) &&
     (route.corner.x !== route.to.x || route.corner.y !== route.to.y)
@@ -325,9 +389,10 @@ function drawRoute(
 
   drawArrowHead(ctx, tip.x, tip.y, lastSegment.dir)
 
-  ctx.font = `600 ${BASE_CELL * 0.5}px Roboto, system-ui, sans-serif`
+  const boxH = routeLabelHeight(route)
+  ctx.font = `600 ${boxH * (2 / 3)}px Roboto, system-ui, sans-serif`
   ctx.textAlign = 'center'
-  // alphabetic + метрики глифа — оптический центр, middle у Roboto часто чуть выше
+  // alphabetic + glyph metrics — optical center; Roboto middle is often a bit high
   ctx.textBaseline = 'alphabetic'
   const rootStyles = getComputedStyle(document.documentElement)
   ctx.letterSpacing =
@@ -340,10 +405,9 @@ function drawRoute(
     const ty = (a.y + b.y) / 2
     const label = String(segment.count)
     const metrics = ctx.measureText(label)
-    const pad = BASE_CELL * 0.15
-    const boxH = BASE_CELL * 0.75
+    const pad = boxH * 0.2
     const boxW = Math.max(boxH, metrics.width + pad * 2)
-    const radius = BASE_CELL * 0.15
+    const radius = boxH * 0.2
     const boxX = tx - boxW / 2
     const boxY = ty - boxH / 2
 
@@ -354,9 +418,9 @@ function drawRoute(
     ctx.fill()
     ctx.stroke()
 
-    const ascent = metrics.actualBoundingBoxAscent || BASE_CELL * 0.35
-    const descent = metrics.actualBoundingBoxDescent || BASE_CELL * 0.1
-    // Положительный сдвиг — ниже в плашке
+    const ascent = metrics.actualBoundingBoxAscent || boxH * 0.47
+    const descent = metrics.actualBoundingBoxDescent || boxH * 0.13
+    // Positive offset — lower in the badge
     const textY = ty + (ascent - descent) / 2 + boxH * 0.075
 
     ctx.fillStyle = labelColor
@@ -390,8 +454,8 @@ function isActiveCodeCell(x: number, y: number, code: string) {
 }
 
 /**
- * Заливка + общий периметр островов по предикату клетки
- * (рёбра без соседа в множестве; сосед — по схеме, не по viewport).
+ * Fill + shared island perimeter for a cell predicate
+ * (edges without a neighbor in the set; neighbor by scheme, not viewport).
  */
 function drawCellIslandFrames(
   ctx: CanvasRenderingContext2D,
@@ -462,7 +526,7 @@ function drawCellIslandFrames(
   ctx.restore()
 }
 
-/** ActiveCode: акцент + периметр островов. */
+/** ActiveCode: accent + island perimeter. */
 function drawActiveCodeHighlight(
   ctx: CanvasRenderingContext2D,
   cssW: number,
@@ -525,12 +589,12 @@ function drawCellFrames(ctx: CanvasRenderingContext2D, frames: CellFrame[]) {
   if (frames.length === 0) return
 
   const borderWidth = accentStrokeWidth()
-  // Пунктир от размера клетки — иначе при отдалении stroke ≈ сторона клетки и видно ~2 штриха
+  // Dash length from cell size — otherwise when zoomed out stroke ≈ cell side and only ~2 dashes show
   const dash = BASE_CELL * 0.15
   const ringByCell = new Map<string, number>()
   const code = activeCode.value
 
-  // Nav/compass: группы по стилю → один path / один stroke
+  // Nav/compass: group by style → one path / one stroke
   type FrameBatch = {
     color: string
     dashed: boolean
@@ -538,7 +602,7 @@ function drawCellFrames(ctx: CanvasRenderingContext2D, frames: CellFrame[]) {
   }
   const batches: FrameBatch[] = []
   const batchIndex = new Map<string, number>()
-  // Подложка на полную клетку, один раз на (cell, color)
+  // Full-cell underlay, once per (cell, color)
   const tintByColor = new Map<string, { x: number; y: number }[]>()
   const tintedKeys = new Set<string>()
 
@@ -555,7 +619,7 @@ function drawCellFrames(ctx: CanvasRenderingContext2D, frames: CellFrame[]) {
       tintCells.push({ x: frame.x, y: frame.y })
     }
 
-    // ring 0 занят периметром activeCode на этой клетке
+    // ring 0 taken by the activeCode perimeter on this cell
     const baseRing =
       code && isActiveCodeCell(frame.x, frame.y, code) ? 1 : 0
     const ring = ringByCell.get(key) ?? baseRing
@@ -563,7 +627,7 @@ function drawCellFrames(ctx: CanvasRenderingContext2D, frames: CellFrame[]) {
 
     const cellX = frame.x * BASE_CELL
     const cellY = frame.y * BASE_CELL
-    // ring 0 — внешний край совпадает с квадратом клетки; дальше — обхватывающие кольца
+    // ring 0 — outer edge matches the cell square; further rings wrap around
     const inset = borderWidth / 2 - ring * borderWidth
     const styleKey = `${frame.color}\0${frame.dashed ? 1 : 0}\0${ring}`
 
@@ -614,7 +678,7 @@ function drawDoneMark(ctx: CanvasRenderingContext2D, x: number, y: number) {
   ctx.fillStyle = tinycolor(doneVeilColor.value).toRgbString()
   ctx.fillRect(cx, cy, BASE_CELL, BASE_CELL)
 
-  // Белый крест ~75% диагонали по центру; толщина как у навигатора/компаса
+  // White cross ~75% of diagonal, centered; stroke like navigator/compass
   const pad = BASE_CELL * ((1 - 0.75) / 2)
   const x0 = cx + pad
   const y0 = cy + pad
@@ -638,15 +702,22 @@ function indexAt(x: number, y: number) {
 }
 
 function softWashFill(): string | null {
+  const view = getViewSize()
+  if (!view) return null
   return softWashFillAt({
     enabled: softenColorsOnZoom.value,
     washColor: washColor.value,
     scale: scale.value,
-    maxScale: getMaxScale(),
+    startScale: scaleForCellsInView(
+      DONE_MARKS_CELLS_IN_VIEW,
+      view.viewW,
+      view.viewH,
+    ),
+    maxScale: getMaxScale(view.viewW, view.viewH),
   })
 }
 
-/** Кэш ink по палитре для текущего wash. */
+/** Ink cache for the palette under the current wash. */
 let inkTableWashKey: string | null | undefined = undefined
 let inkTable: string[] = []
 
@@ -705,6 +776,13 @@ function getViewSize() {
   return { viewW, viewH }
 }
 
+/** Zoom at least as large as `cells` cells on the short viewport side. */
+function zoomAtLeast(cells: number) {
+  const { viewW, viewH } = viewSize.value
+  if (!viewW || !viewH) return false
+  return scale.value >= scaleForCellsInView(cells, viewW, viewH)
+}
+
 function getFitScale(viewW: number, viewH: number) {
   return getFitScaleAt(viewW, viewH, width, height)
 }
@@ -732,7 +810,7 @@ function clearOrientHideTimer() {
   }
 }
 
-/** Полоски ориентации: доля видимого окна и позиция pan (стиль как UiScrollY ghost). */
+/** Orientation rails: visible-window ratio and pan position (UiScrollY ghost style). */
 function syncOrientBars() {
   const view = getViewSize()
   const railV = orientRailVRef.value
@@ -828,7 +906,7 @@ function draw() {
   const bufW = Math.max(1, Math.floor(cssW * dpr))
   const bufH = Math.max(1, Math.floor(cssH * dpr))
 
-  // Ресайз буфера только при реальном изменении — иначе каждый кадр сбрасывает GPU-текстуру
+  // Resize the buffer only on real change — otherwise every frame resets the GPU texture
   if (
     cssW !== canvasCssW ||
     cssH !== canvasCssH ||
@@ -850,7 +928,7 @@ function draw() {
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, cssW, cssH)
-  // Фон как у `.scheme-viewer` (токен `--color-surface-hover`)
+  // Background matches `.scheme-viewer` (token `--color-surface-hover`)
   const viewBg = getComputedStyle(root).backgroundColor
   ctx.fillStyle =
     viewBg && viewBg !== 'rgba(0, 0, 0, 0)' && viewBg !== 'transparent'
@@ -875,14 +953,12 @@ function draw() {
     ctx.fillRect(0, 0, width * BASE_CELL, height * BASE_CELL)
   }
 
-  const cellPx = BASE_CELL * scale.value
-  // Та же LOD, что у символов/иконок — мелкая разлиновка только когда клетки крупные
-  const showGrid = cellPx >= 24
-  const showMarks = cellPx >= DONE_MARK_MIN_CELL_PX
+  const showDetail = zoomAtLeast(DETAIL_CELLS_IN_VIEW)
+  const showMarks = zoomAtLeast(DONE_MARKS_CELLS_IN_VIEW)
 
-  if (showGrid) {
+  if (showDetail) {
     const visible = visibleCellRange(cssW, cssH)
-    // Линии по границам видимых клеток (+ правый/нижний край диапазона), не через всю схему
+    // Lines on visible cell borders (+ right/bottom of range), not across the whole scheme
     const gx0 = visible.x0
     const gy0 = visible.y0
     const gx1 = visible.x1 + 1
@@ -921,7 +997,7 @@ function draw() {
       ctx.moveTo(0, y * BASE_CELL)
       ctx.lineTo(width * BASE_CELL, y * BASE_CELL)
     }
-    // Правый и нижний край схемы, если размер не кратен блоку
+    // Scheme right/bottom edge when size is not a multiple of the block
     if (width % block !== 0) {
       ctx.moveTo(width * BASE_CELL, 0)
       ctx.lineTo(width * BASE_CELL, height * BASE_CELL)
@@ -933,7 +1009,7 @@ function draw() {
     ctx.stroke()
   }
 
-  if (cellPx >= 24) {
+  if (showDetail) {
     const visible = visibleCellRange(cssW, cssH)
     const inks = getInkTable(wash)
     ctx.textAlign = 'center'
@@ -947,7 +1023,7 @@ function draw() {
     }
   }
 
-  // После символа: затемнение + крест; ниже LOD (и при bake прогресса на мелком зуме) — не рисуем.
+  // After symbols: dim + cross; below LOD (and during progress bake at small zoom) — skip.
   if (showMarks && done.value.size) {
     const visible = visibleCellRange(cssW, cssH)
     const hidden = hiddenCodes.value
@@ -961,7 +1037,7 @@ function draw() {
     }
   }
 
-  // Focus-veil поверх схемы (клетки под ним не вырезаем / не перерисовываем)
+  // Focus-veil over the scheme (cells under it are not cut out / redrawn)
   const showFocusVeil =
     (showNavigator.value && !!navRoute.value) ||
     (showCompass.value && !!(compassFrom.value || compassTo.value))
@@ -974,11 +1050,11 @@ function draw() {
     ctx.scale(scale.value, scale.value)
   }
 
-  // Рамки и маршруты — поверх veil
+  // Frames and routes — above the veil
   drawActiveCodeHighlight(ctx, cssW, cssH)
   drawCellFrames(ctx, collectCellFrames())
 
-  // Линия, стрелка и цифры — тоже поверх
+  // Line, arrow, and digits — also on top
   if (showNavigator.value && navRoute.value) {
     drawRoute(
       ctx,
@@ -1028,9 +1104,9 @@ function clientToCell(clientX: number, clientY: number) {
   )
 }
 
-/** «Готово» только когда крестики на LOD видны. */
+/** Done only when LOD crosses are visible. */
 function canMarkDone() {
-  return BASE_CELL * scale.value >= DONE_MARK_MIN_CELL_PX
+  return zoomAtLeast(DONE_MARKS_CELLS_IN_VIEW)
 }
 
 function toggleCell(index: number) {
@@ -1073,6 +1149,7 @@ function zoomAt(clientX: number, clientY: number, nextScale: number) {
 }
 
 function onPointerDown(event: PointerEvent) {
+  cancelFocusAnimation()
   const canvas = canvasRef.value
   if (!canvas) return
   canvas.setPointerCapture(event.pointerId)
@@ -1204,6 +1281,7 @@ function onPointerUp(event: PointerEvent) {
 }
 
 function onWheel(event: WheelEvent) {
+  cancelFocusAnimation()
   event.preventDefault()
   const factor = event.deltaY > 0 ? 0.9 : 1.1
   zoomAt(event.clientX, event.clientY, scale.value * factor)
@@ -1213,6 +1291,7 @@ onMounted(async () => {
   colorCanvas = buildColorCanvas()
   fitToView()
   ro = new ResizeObserver(() => {
+    syncViewSize()
     scale.value = clampScale(scale.value)
     clampPan()
     scheduleDraw()
@@ -1227,13 +1306,14 @@ onMounted(async () => {
       document.fonts.load('600 16px Roboto'),
     ])
   } catch {
-    // Если шрифт не загрузился — схема всё равно рисуется.
+    // If the font failed to load — the scheme still draws.
   }
   scheduleDraw()
 })
 
 onBeforeUnmount(() => {
   ro?.disconnect()
+  cancelFocusAnimation()
   clearLongPress()
   clearOrientHideTimer()
   if (raf) cancelAnimationFrame(raf)
@@ -1317,7 +1397,7 @@ onBeforeUnmount(() => {
   cursor: grabbing;
 }
 
-/* Ghost-полоски ориентации — как UiScrollY thumb */
+/* Ghost orientation rails — like UiScrollY thumb */
 .scheme-viewer__orient {
   position: absolute;
   z-index: 2;

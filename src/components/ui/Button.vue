@@ -1,20 +1,86 @@
 <script setup lang="ts">
-withDefaults(
+import { onBeforeUnmount } from 'vue'
+import { LONG_PRESS_MS } from '../scheme-viewer/constants'
+
+const props = withDefaults(
   defineProps<{
     iconSize?: string
     type?: 'button' | 'submit' | 'reset'
     /**
-     * Акцент иконки/бордера: виден при hover и aria-pressed="true".
-     * Без prop — обычные токены.
+     * Icon/border accent: visible on hover and aria-pressed="true".
+     * Without the prop — default tokens.
      */
     color?: string
+    /**
+     * Long press (`LONG_PRESS_MS`). When set, hold fires hold
+     * instead of click, and the following click does not bubble.
+     */
+    onHold?: (event: PointerEvent) => void
   }>(),
   {
     iconSize: 'var(--space-5)',
     type: 'button',
     color: undefined,
+    onHold: undefined,
   },
 )
+
+const emit = defineEmits<{
+  click: [event: MouseEvent]
+}>()
+
+let holdTimer: ReturnType<typeof setTimeout> | null = null
+let holdStart = 0
+let held = false
+
+function cancelHold() {
+  if (holdTimer) clearTimeout(holdTimer)
+  holdTimer = null
+}
+
+function fireHold(event: PointerEvent) {
+  cancelHold()
+  held = true
+  props.onHold?.(event)
+}
+
+function onPointerDown(event: PointerEvent) {
+  held = false
+  holdStart = 0
+  if (!props.onHold) return
+  if (event.pointerType === 'mouse' && event.button !== 0) return
+  cancelHold()
+  holdStart = performance.now()
+  holdTimer = setTimeout(() => fireHold(event), LONG_PRESS_MS)
+}
+
+/**
+ * The timer may be cleared by pointercancel on touch —
+ * so duration is checked again on click.
+ */
+function onClick(event: MouseEvent) {
+  if (
+    props.onHold &&
+    !held &&
+    holdStart > 0 &&
+    performance.now() - holdStart >= LONG_PRESS_MS
+  ) {
+    fireHold(event as PointerEvent)
+  }
+  holdStart = 0
+  if (held) {
+    held = false
+    event.stopPropagation()
+    return
+  }
+  emit('click', event)
+}
+
+function onContextMenu(event: MouseEvent) {
+  if (props.onHold) event.preventDefault()
+}
+
+onBeforeUnmount(cancelHold)
 </script>
 
 <template>
@@ -26,11 +92,17 @@ withDefaults(
       ...(color
         ? {
             '--button-accent-color': color,
-            /* С акцентом hover только красит иконку/бордер, фон не трогаем */
+            /* With accent, hover only colors icon/border; background stays */
             '--button-hover-bg': 'var(--color-surface)',
           }
         : {}),
     }"
+    @pointerdown="onPointerDown"
+    @pointerup="cancelHold"
+    @pointercancel="cancelHold"
+    @pointerleave="cancelHold"
+    @click="onClick"
+    @contextmenu="onContextMenu"
   >
     <slot />
   </button>

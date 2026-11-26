@@ -10,7 +10,7 @@ defineProps<{
 const { t } = useI18n()
 
 const CLOSE_THRESHOLD_PX = 120
-/** Согласовано с --duration-normal у `.modal__sheet`. */
+/** Matches --duration-normal on `.modal__sheet`. */
 const SNAP_MS = 250
 
 const open = ref(false)

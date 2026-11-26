@@ -14,7 +14,7 @@ const password = ref('')
 const error = ref('')
 const pending = ref(false)
 
-/** Подсказка Chrome/Edge сохранить логин после SPA-submit. */
+/** Hint Chrome/Edge to save the login after an SPA submit. */
 async function offerStoreCredentials(userEmail: string, userPassword: string) {
   const PasswordCred = (
     window as Window & {
@@ -35,7 +35,7 @@ async function offerStoreCredentials(userEmail: string, userPassword: string) {
       }),
     )
   } catch {
-    // Браузер мог отказать — обычный save-prompt по форме всё ещё возможен.
+    // The browser may refuse — a normal form save-prompt may still appear.
   }
 }
 

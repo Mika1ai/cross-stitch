@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none" aria-hidden="true">
   <!--
-    Два крестика: один keyframe, второй со сдвигом на половину цикла.
-    Геометрия как public/favicon.svg (40×40, толщина ≈ 4.35).
+    Two crosses: one keyframe, the second offset by half a cycle.
+    Geometry matches public/favicon.svg (40×40, stroke ≈ 4.35).
   -->
   <g class="loading-cross loading-cross--1">
     <path

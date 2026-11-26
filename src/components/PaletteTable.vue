@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { contrastInk } from './scheme-viewer/color'
+import { LONG_PRESS_MS } from './scheme-viewer/constants'
 import { useSchemeStore } from '../stores/scheme'
 
 export type PaletteRow = {
@@ -20,37 +22,84 @@ defineProps<{
 const { t } = useI18n()
 const schemeStore = useSchemeStore()
 const { activeCode, activeCodeColor, hiddenCodes } = storeToRefs(schemeStore)
+
+const MOVE_TOLERANCE_PX = 8
+
+const percentCodes = ref(new Set<string>())
+
+function togglePercent(code: string) {
+  const next = new Set(percentCodes.value)
+  if (!next.delete(code)) next.add(code)
+  percentCodes.value = next
+}
+
+function isComplete(row: PaletteRow) {
+  return row.total > 0 && row.done >= row.total
+}
+
+/** Completed rows default to percent; click flips that row's default. */
+function showPercent(row: PaletteRow) {
+  return isComplete(row) !== percentCodes.value.has(row.code)
+}
+
+function percent(row: PaletteRow) {
+  return row.total ? Math.floor((row.done / row.total) * 100) : 0
+}
+
+const activeRowTint = computed(() => `${activeCodeColor.value.slice(0, 7)}40`)
+
+let pressTimer: ReturnType<typeof setTimeout> | null = null
+let pressStart: { x: number; y: number } | null = null
+
+function cancelPress() {
+  if (pressTimer) clearTimeout(pressTimer)
+  pressTimer = null
+  pressStart = null
+}
+
+function startPress(e: PointerEvent, code: string) {
+  if (e.pointerType === 'mouse' && e.button !== 0) return
+  cancelPress()
+  pressStart = { x: e.clientX, y: e.clientY }
+  pressTimer = setTimeout(() => {
+    pressTimer = null
+    pressStart = null
+    schemeStore.toggleActiveCode(code)
+  }, LONG_PRESS_MS)
+}
+
+function movePress(e: PointerEvent) {
+  if (!pressStart) return
+  const dx = e.clientX - pressStart.x
+  const dy = e.clientY - pressStart.y
+  if (dx * dx + dy * dy > MOVE_TOLERANCE_PX * MOVE_TOLERANCE_PX) cancelPress()
+}
+
+onBeforeUnmount(cancelPress)
 </script>
 
 <template>
   <UiScrollY class="palette-table-wrap">
     <table class="palette-table">
-      <thead>
-        <tr>
-          <th scope="col" class="palette-table__swatch">
-            {{ t('palette.columns.symbol') }}
-          </th>
-          <th scope="col" class="palette-table__code">
-            {{ t('palette.columns.code') }}
-          </th>
-          <th
-            scope="col"
-            class="palette-table__select"
-            :title="t('palette.columns.active')"
-          >
-            {{ t('palette.columns.active') }}
-          </th>
-          <th
-            scope="col"
-            class="palette-table__hidden"
-            :title="t('palette.columns.exclude')"
-          >
-            {{ t('palette.columns.exclude') }}
-          </th>
-        </tr>
-      </thead>
       <tbody>
-        <tr v-for="row in rows" :key="row.code">
+        <tr
+          v-for="row in rows"
+          :key="row.code"
+          :class="{
+            'palette-table__row--active': activeCode === row.code,
+            'palette-table__row--complete': isComplete(row),
+          }"
+          :style="{ '--row-active-color': activeRowTint }"
+          :aria-label="t('palette.setActive', { code: row.code })"
+          tabindex="0"
+          @pointerdown="startPress($event, row.code)"
+          @pointermove="movePress"
+          @pointerup="cancelPress"
+          @pointercancel="cancelPress"
+          @pointerleave="cancelPress"
+          @keydown.enter.prevent="schemeStore.toggleActiveCode(row.code)"
+          @contextmenu.prevent
+        >
           <td class="palette-table__swatch">
             <div class="palette-swatch">
               <UiColorPicker
@@ -65,20 +114,20 @@ const { activeCode, activeCodeColor, hiddenCodes } = storeToRefs(schemeStore)
               >
                 <i v-if="row.icon" :class="row.icon" />
                 <template v-else>{{ row.symbol ?? '' }}</template>
-              </span>
-            </div>
+              </span>            </div>
           </td>
           <td class="palette-table__code">{{ row.code }}</td>
-          <td class="palette-table__select">
-            <UiRadio
-              :checked="activeCode === row.code"
-              :color="activeCodeColor"
-              :aria-label="t('palette.setActive', { code: row.code })"
-              @click="schemeStore.toggleActiveCode(row.code)"
-            />
+          <td
+            class="palette-table__count"
+            @pointerdown.stop
+            @click="togglePercent(row.code)"
+          >
+            <template v-if="showPercent(row)">{{ percent(row) }}%</template>
+            <template v-else>{{ row.done }}/{{ row.total }}</template>
           </td>
-          <td class="palette-table__hidden">
+          <td class="palette-table__hidden" @pointerdown.stop>
             <UiCheckbox
+              mark="cross"
               :model-value="hiddenCodes.has(row.code)"
               :aria-label="t('palette.excludeFromStats', { code: row.code })"
               @update:model-value="schemeStore.setCodeHidden(row.code, $event)"
@@ -98,7 +147,7 @@ const { activeCode, activeCodeColor, hiddenCodes } = storeToRefs(schemeStore)
   overflow: hidden;
 }
 
-/* Скролл внутри радиуса — углы/рамка не подрезаются прямоугольником viewport */
+/* Scroll inside the radius — corners/frame are not clipped by the viewport rect */
 .palette-table-wrap :deep(.scroll-y__viewport) {
   border-radius: inherit;
 }
@@ -107,28 +156,25 @@ const { activeCode, activeCodeColor, hiddenCodes } = storeToRefs(schemeStore)
   width: 100%;
   display: grid;
   /*
-   * Символ / код — по контенту (код не жмём).
-   * Активный / исключить — до max-content, при нехватке места сжимаются до контрола.
-   * Без subgrid: на iOS 15 Safari ломает строки в вертикальный столбик.
-   * Без column-gap: иначе sticky-фон и border рвутся «дырами» между колонками.
-   * Горизонтальный ритм — padding ячеек (половина space-4 с каждой стороны).
+   * Symbol / code — sized to content (do not squash the code).
+   * Active / exclude — up to max-content; shrink to the control when space is tight.
+   * No subgrid: on iOS 15 Safari it stacks rows into a vertical column.
+   * No column-gap: otherwise sticky backgrounds and borders tear into gaps.
+   * Horizontal rhythm — cell padding (half of space-4 on each side).
    */
   grid-template-columns:
     max-content
     minmax(max-content, 1fr)
-    minmax(var(--space-5), max-content)
+    max-content
     minmax(var(--space-5), max-content);
-  padding-inline: var(--space-4);
   font-size: var(--text-md);
 }
 
-.palette-table thead,
 .palette-table tbody,
 .palette-table tr {
   display: contents;
 }
 
-.palette-table th,
 .palette-table td {
   display: flex;
   align-items: center;
@@ -136,27 +182,14 @@ const { activeCode, activeCodeColor, hiddenCodes } = storeToRefs(schemeStore)
   text-align: left;
 }
 
-.palette-table th:first-child,
 .palette-table td:first-child {
-  padding-left: 0;
+  padding-left: var(--space-4);
 }
 
-.palette-table th:last-child,
 .palette-table td:last-child {
-  padding-right: 0;
+  padding-right: var(--space-4);
 }
 
-.palette-table th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--color-surface);
-  font-weight: var(--font-semibold);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-}
-
-.palette-table thead th,
 .palette-table tbody tr:not(:last-child) td {
   border-bottom: var(--border-width) solid var(--color-border);
 }
@@ -165,30 +198,33 @@ const { activeCode, activeCodeColor, hiddenCodes } = storeToRefs(schemeStore)
   white-space: nowrap;
 }
 
-.palette-table th.palette-table__swatch,
+.palette-table td.palette-table__count {
+  justify-content: flex-end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.palette-table tr {
+  cursor: pointer;
+}
+
+.palette-table tr:focus-visible td {
+  outline: var(--border-width) solid var(--color-focus);
+  outline-offset: calc(var(--border-width) * -1);
+}
+
+.palette-table__row--active td {
+  background-image: repeating-linear-gradient(0deg, transparent, var(--row-active-color));
+}
+
 .palette-table td.palette-table__swatch,
-.palette-table th.palette-table__select,
-.palette-table td.palette-table__select,
-.palette-table th.palette-table__hidden,
 .palette-table td.palette-table__hidden {
   justify-content: center;
   text-align: center;
 }
 
-/* Иначе min-width:auto не даст колонкам ужаться ниже текста заголовка */
-.palette-table th.palette-table__select,
-.palette-table td.palette-table__select,
-.palette-table th.palette-table__hidden,
 .palette-table td.palette-table__hidden {
   min-width: 0;
-}
-
-.palette-table th.palette-table__select,
-.palette-table th.palette-table__hidden {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .palette-swatch {
@@ -208,6 +244,11 @@ const { activeCode, activeCodeColor, hiddenCodes } = storeToRefs(schemeStore)
   font-weight: var(--font-medium);
   line-height: 1;
   pointer-events: none;
+}
+
+.palette-table__row--complete td.palette-table__code,
+.palette-table__row--complete td.palette-table__count {
+  color: var(--color-text-complete);
 }
 
 .palette-swatch__mark :deep(i) {

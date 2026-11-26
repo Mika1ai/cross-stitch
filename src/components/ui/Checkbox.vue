@@ -3,11 +3,14 @@ defineOptions({ inheritAttrs: false })
 
 withDefaults(
   defineProps<{
-    /** Цвет рамки и галочки в выбранном состоянии. */
+    /** Border and checkmark color when selected. */
     color?: string
+    /** Mark when selected: check or cross. */
+    mark?: 'check' | 'cross'
   }>(),
   {
     color: undefined,
+    mark: 'check',
   },
 )
 
@@ -29,11 +32,14 @@ const model = defineModel<boolean>({ default: false })
       "
       @click="model = !model"
     >
-      <IconsCheck
-        v-if="model"
-        class="checkbox__mark"
-        aria-hidden="true"
-      />
+      <template v-if="model">
+        <IconsClose
+          v-if="mark === 'cross'"
+          class="checkbox__mark"
+          aria-hidden="true"
+        />
+        <IconsCheck v-else class="checkbox__mark" aria-hidden="true" />
+      </template>
     </button>
   </div>
 </template>
@@ -81,9 +87,9 @@ const model = defineModel<boolean>({ default: false })
   display: block;
   width: var(--space-5);
   height: var(--space-5);
-  /* иначе reset `svg { max-width: 100% }` жмёт до content-box внутри бордера */
+  /* otherwise reset `svg { max-width: 100% }` squeezes to content-box inside the border */
   max-width: none;
-  /* не grid safe-center: иначе oversized svg уезжает вправо/вниз */
+  /* not grid safe-center: otherwise an oversized svg shifts right/down */
   transform: translate(-50%, -50%);
 }
 </style>

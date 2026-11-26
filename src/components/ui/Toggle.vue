@@ -1,7 +1,7 @@
 <script setup lang="ts">
 withDefaults(
   defineProps<{
-    /** Цвет трека во включённом состоянии. */
+    /** Track color when on. */
     color?: string
   }>(),
   {
@@ -43,7 +43,7 @@ const model = defineModel<boolean>({ default: false })
   position: relative;
   display: inline-flex;
   align-items: center;
-  /* thumb --space-4 + padding; ширина ≈ два положения thumb */
+  /* thumb --space-4 + padding; width ≈ two thumb positions */
   width: calc(2 * var(--space-4) + 2 * var(--space-1) + 2 * var(--border-width));
   height: calc(var(--space-4) + 2 * var(--space-1) + 2 * var(--border-width));
   padding: var(--space-1);

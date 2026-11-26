@@ -1,7 +1,7 @@
 /**
- * Фичи, временно скрытые из UI (логика в коде сохранена).
- * См. PROJECT.md → «Технический долг».
+ * Features temporarily hidden from the UI (logic kept in code).
+ * See PROJECT.md → "Technical debt".
  */
 
-/** Навигатор: сырой UX — скрыт до реворка. */
+/** Navigator: raw UX — hidden until rework. */
 export const NAVIGATOR_ENABLED = false

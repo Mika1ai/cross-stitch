@@ -1,0 +1,2 @@
+pnpm test
+pnpm exec vue-tsc -b

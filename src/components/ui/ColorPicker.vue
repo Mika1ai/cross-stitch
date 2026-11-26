@@ -5,10 +5,10 @@ import { ChromePicker } from 'vue-color'
 const props = withDefaults(
   defineProps<{
     disabled?: boolean
-    /** Разрешить выбор прозрачности (alpha). */
+    /** Allow picking transparency (alpha). */
     alpha?: boolean
     /**
-     * `flat` — только триггер/swatch, панель пикера не рендерится и не открывается.
+     * `flat` — trigger/swatch only; picker panel is not rendered or opened.
      */
     variant?: 'default' | 'flat'
   }>(),
@@ -98,7 +98,7 @@ onBeforeUnmount(() => {
       'color-picker--flat': isFlat,
     }"
   >
-    <!-- flat: не button — только превью цвета -->
+    <!-- flat: not a button — color preview only -->
     <div
       v-if="isFlat"
       class="color-picker__trigger color-picker__trigger--flat"
@@ -225,7 +225,7 @@ onBeforeUnmount(() => {
   height: 100%;
 }
 
-/* Панель пикера: токены vue-color → наши CSS-переменные (светлая/тёмная тема подхватывается сама) */
+/* Picker panel: vue-color tokens → our CSS variables (light/dark theme follows automatically) */
 .color-picker__panel {
   --vc-body-bg: var(--color-surface);
   --vc-picker-bg: var(--color-surface);

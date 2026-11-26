@@ -14,14 +14,8 @@
     "title": "Palette",
     "searchPlaceholder": "Code",
     "searchAria": "Search by thread code",
-    "columns": {
-      "symbol": "Symbol",
-      "code": "Code",
-      "active": "Active",
-      "exclude": "Exclude"
-    },
     "setActive": "Set color {code} as active",
-    "excludeFromStats": "Exclude color {code} from stats and done marks"
+    "excludeFromStats": "Hide done marks for color {code}"
   },
   "settings": {
     "title": "Settings",
@@ -33,7 +27,12 @@
       "markDoneOnSingleTap": "Mark done with a single tap"
     },
     "language": {
-      "choose": "Choose language: {name}"
+      "label": "Language",
+      "choose": "Choose language",
+      "native": {
+        "ru": "Russian",
+        "en": "English"
+      }
     },
     "display": {
       "title": "Display",

@@ -4,7 +4,7 @@ defineOptions({ inheritAttrs: false })
 withDefaults(
   defineProps<{
     checked?: boolean
-    /** Цвет обводки и точки в выбранном состоянии. */
+    /** Stroke and dot color when selected. */
     color?: string
   }>(),
   {

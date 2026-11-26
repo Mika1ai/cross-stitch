@@ -28,33 +28,33 @@ const props = withDefaults(
       | 'search'
       | 'email'
       | 'url'
-    /** Выравнивание текста. */
+    /** Text alignment. */
     align?: 'left' | 'center' | 'right'
     /**
-     * Search-режим: type=text + кастомная кнопка очистки (IconsClose).
+     * Search mode: type=text + custom clear button (IconsClose).
      */
     search?: boolean
     /**
-     * Ширина по содержимому (растёт с текстом).
-     * Границы — через minWidth / maxWidth.
+     * Width from content (grows with text).
+     * Bounds via minWidth / maxWidth.
      */
     autoGrow?: boolean
     /**
-     * Мин. ширина (CSS), без бордеров; к итоговой border-box бордеры добавляются.
-     * По умолчанию при autoGrow: var(--control-height).
+     * Min width (CSS), excluding borders; borders are added to the final border-box.
+     * Default with autoGrow: var(--control-height).
      */
     minWidth?: string
     /**
-     * Макс. ширина (CSS), без бордеров; к итоговой border-box бордеры добавляются.
+     * Max width (CSS), excluding borders; borders are added to the final border-box.
      */
     maxWidth?: string
     /**
-     * Минимальное числовое значение. На blur: пусто / нечисло / ниже min → подставить min.
+     * Minimum numeric value. On blur: empty / non-number / below min → set min.
      */
     min?: number
     /**
-     * Разрешённое значение (RegExp или строка → RegExp).
-     * Символы, после которых value не матчится, отбрасываются по мере ввода/вставки.
+     * Allowed value (RegExp or string → RegExp).
+     * Characters that make value fail the pattern are dropped as the user types/pastes.
      */
     pattern?: RegExp | string
   }>(),
@@ -76,7 +76,7 @@ const props = withDefaults(
 const attrs = useAttrs()
 const model = defineModel<string>({ default: '' })
 const inputRef = useTemplateRef<HTMLInputElement>('inputRef')
-/** Заданная JS-ширина (border-box), только для autoGrow. */
+/** Explicit JS width (border-box), autoGrow only. */
 const autoGrowPx = ref<number | null>(null)
 
 const nativeType = computed(() => (props.search ? 'text' : props.type))
@@ -110,11 +110,11 @@ function measureValueWidth(el: HTMLInputElement, text: string) {
     styles.fontSize,
     styles.fontFamily,
   ].join(' ')
-  // пустое — хотя бы ширина «0», чтобы не схлопывалось
+  // empty — at least the width of "0" so it does not collapse
   return ctx.measureText(text.length > 0 ? text : '0').width
 }
 
-/** CSS-длина → px (`rem` / `px` / `var(--token)`). */
+/** CSS length → px (`rem` / `px` / `var(--token)`). */
 function resolveLengthToPx(value: string): number | null {
   const raw = value.trim()
   if (!raw) return null
@@ -157,10 +157,10 @@ function syncAutoGrow(textOverride?: string) {
 
   const text = textOverride ?? model.value
   const textW = measureValueWidth(el, text)
-  // +1px запас против скругления/субпикселей (border-box)
+  // +1px slack against rounding/subpixels (border-box)
   const need = textW + paddingX + borderX + 1
 
-  // minWidth — без бордеров; к border-box добавляем borderX
+  // minWidth — without borders; add borderX to border-box
   const minInner = resolveLengthToPx(
     props.minWidth ?? 'var(--control-height)',
   )
@@ -168,7 +168,7 @@ function syncAutoGrow(textOverride?: string) {
 
   let next = Math.max(minBorderBox, need)
 
-  // maxWidth — тоже без бордеров (симметрично min)
+  // maxWidth — also without borders (symmetric to min)
   if (props.maxWidth) {
     const maxInner = resolveLengthToPx(props.maxWidth)
     if (maxInner != null) next = Math.min(next, maxInner + borderX)
@@ -183,7 +183,7 @@ function resolvePattern(): RegExp | null {
   return typeof raw === 'string' ? new RegExp(raw) : raw
 }
 
-/** Оставляет наибольший префикс, который целиком проходит pattern (посимвольно). */
+/** Keeps the longest prefix that fully matches the pattern (character by character). */
 function applyPattern(value: string): string {
   const re = resolvePattern()
   if (!re) return value
@@ -207,7 +207,7 @@ function onNativeInput(event: Event) {
   syncFromNative(event.target as HTMLInputElement)
 }
 
-/** Autofill часто шлёт change без input — подхватываем в v-model. */
+/** Autofill often fires change without input — pick it up into v-model. */
 function onNativeChange(event: Event) {
   syncFromNative(event.target as HTMLInputElement)
 }
@@ -321,7 +321,7 @@ onMounted(() => {
 }
 
 .input--search {
-  /* справа: отступ + иконка + зазор до текста (как left padding) */
+  /* right: padding + icon + gap to text (mirrors left padding) */
   padding-right: calc(var(--space-2) + var(--space-5) + var(--space-2));
 }
 

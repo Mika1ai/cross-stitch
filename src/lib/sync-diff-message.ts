@@ -2,7 +2,7 @@ import type { ProgressDiff } from './progress-local'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
-/** Собирает описание расхождений + финальный вопрос для confirm/conflict. */
+/** Builds a diff description + final question for confirm/conflict. */
 export function formatSyncDiffMessage(
   t: Translate,
   diffs: ProgressDiff[],

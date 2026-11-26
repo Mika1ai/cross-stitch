@@ -14,14 +14,8 @@
     "title": "Палитра",
     "searchPlaceholder": "Код",
     "searchAria": "Поиск по коду нити",
-    "columns": {
-      "symbol": "Символ",
-      "code": "Код",
-      "active": "Активный",
-      "exclude": "Исключить"
-    },
     "setActive": "Сделать цвет {code} активным",
-    "excludeFromStats": "Исключить цвет {code} из статистики и отметок"
+    "excludeFromStats": "Скрыть отметки цвета {code}"
   },
   "settings": {
     "title": "Настройки",
@@ -33,7 +27,12 @@
       "markDoneOnSingleTap": "Отмечать одним нажатием"
     },
     "language": {
-      "choose": "Выбрать язык: {name}"
+      "label": "Язык",
+      "choose": "Выбрать язык",
+      "native": {
+        "ru": "Русский",
+        "en": "English"
+      }
     },
     "display": {
       "title": "Отображение",

@@ -27,7 +27,6 @@ const {
   doneCountByColor,
   activeCode,
   activeCodeColor,
-  hiddenCodes,
   showBlocks,
   gridColor,
   showNavigator,
@@ -53,7 +52,7 @@ const conflictBusy = ref(false)
 
 const CHROME_IDLE_MS = 3000
 const chromeVisible = ref(true)
-/** Курсор над островом chrome; на таче не используем (sticky hover). */
+/** Cursor over a chrome island; unused on touch (sticky hover). */
 const chromePointerInside = ref(false)
 let chromeIdleTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -64,12 +63,12 @@ function canHoverChrome() {
 const topRef = ref<HTMLElement | null>(null)
 const modesRef = ref<HTMLElement | null>(null)
 const navRef = ref<HTMLElement | null>(null)
-/** Колонка, если горизонтальный ряд режимов не влезает рядом с nav. */
+/** Column when the horizontal mode row does not fit beside nav. */
 const modesStacked = ref(false)
 
 let topResizeObserver: ResizeObserver | null = null
 
-/** gap из computed; при column `column-gap` может быть 0 — берём положительный. */
+/** gap from computed style; in column mode `column-gap` may be 0 — use a positive one. */
 function readGapPx(el: HTMLElement) {
   const styles = getComputedStyle(el)
   for (const raw of [styles.columnGap, styles.rowGap, styles.gap]) {
@@ -80,8 +79,8 @@ function readGapPx(el: HTMLElement) {
 }
 
 /**
- * Ширина ряда кнопок: учитываем `display: contents` (UiModal) и gap между
- * реальными айтемами, а не DOM-обёртками с нулевой шириной.
+ * Button-row width: account for `display: contents` (UiModal) and gap between
+ * real items, not zero-width DOM wrappers.
  */
 function measureRowWidth(el: HTMLElement) {
   const items: HTMLElement[] = []
@@ -142,7 +141,7 @@ function scheduleChromeIdleHide() {
   }, CHROME_IDLE_MS)
 }
 
-/** Показать chrome и заново отсчитать idle до скрытия. */
+/** Show chrome and restart the idle hide timer. */
 function revealChrome() {
   chromeVisible.value = true
   scheduleChromeIdleHide()
@@ -162,7 +161,7 @@ function onChromePointerLeave() {
 }
 
 function onCardPointerDown() {
-  // Тач: сбросить «залипший» inside, иначе idle может не стартовать.
+  // Touch: clear a sticky "inside" state, otherwise idle may never start.
   if (!canHoverChrome()) chromePointerInside.value = false
   revealChrome()
 }
@@ -202,20 +201,15 @@ const filteredPaletteRows = computed(() => {
     ? [...paletteWithProgress.value]
     : paletteWithProgress.value.filter((row) => row.code.includes(query))
   const active = activeCode.value
-  if (!active) return rows
-  const idx = rows.findIndex((row) => row.code === active)
-  if (idx <= 0) return rows
-  const [row] = rows.splice(idx, 1)
-  rows.unshift(row!)
-  return rows
+  const rank = (row: PaletteRow) =>
+    row.code === active ? 0 : row.total > 0 && row.done >= row.total ? 2 : 1
+  return rows.sort((a, b) => rank(a) - rank(b))
 })
 
 const overallProgress = computed(() => {
-  const visible = paletteWithProgress.value.filter(
-    (row) => !hiddenCodes.value.has(row.code),
-  )
-  const done = visible.reduce((sum, row) => sum + row.done, 0)
-  const total = visible.reduce((sum, row) => sum + row.total, 0)
+  const rows = paletteWithProgress.value
+  const done = rows.reduce((sum, row) => sum + row.done, 0)
+  const total = rows.reduce((sum, row) => sum + row.total, 0)
   const percent = total === 0 ? 0 : Math.round((done / total) * 100)
   return `${done}/${total} (${percent}%)`
 })
@@ -383,6 +377,11 @@ function onConflictLater() {
                   :aria-label="t('toolbar.palette')"
                   :aria-pressed="Boolean(activeCode)"
                   :color="activeCodeColor"
+                  :on-hold="
+                    activeCode
+                      ? () => schemeStore.updateStore({ activeCode: null })
+                      : undefined
+                  "
                 >
                   <IconsPalette />
                 </UiButton>
@@ -521,8 +520,14 @@ function onConflictLater() {
   opacity: 0;
 }
 
-.app-shell__chrome[data-hidden='true'] .app-shell__island {
-  pointer-events: none;
+/*
+ * Touch: let taps pass through to the canvas while chrome is hidden.
+ * Fine pointer: keep island hit-targets so hover can reveal chrome.
+ */
+@media (hover: none), (pointer: coarse) {
+  .app-shell__chrome[data-hidden='true'] .app-shell__island {
+    pointer-events: none;
+  }
 }
 
 .app-shell__top {
@@ -562,7 +567,7 @@ function onConflictLater() {
 .app-shell__sync-status {
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-md);
-  /* iOS 15: color-mix может не работать — сначала непрозрачный fallback */
+  /* iOS 15: color-mix may fail — opaque fallback first */
   background: var(--color-surface);
   background: color-mix(in srgb, var(--color-surface) 88%, transparent);
   font-size: var(--text-sm);

@@ -44,7 +44,7 @@ const { t } = useI18n()
   height: var(--loading-size);
   overflow: visible;
   --arm-len: 29.7;
-  /* Один проход keyframe: слева → холд → вправо. Второй крестик — тот же со сдвигом ½ цикла. */
+  /* One keyframe pass: left → hold → right. Second cross — same with ½-cycle offset. */
   --cycle: 2s;
   --fly: 112.5%;
 }
@@ -88,10 +88,10 @@ const { t } = useI18n()
 }
 
 /*
-  Один цикл:
-  0–45%   приезд слева + opacity 0→1 + отрисовка
-  45–55%  холд
-  55–100% уезд вправо + opacity 1→0
+  One cycle:
+  0–45%   arrive from left + opacity 0→1 + draw
+  45–55%  hold
+  55–100% exit right + opacity 1→0
 
   translate — linear; opacity — ease-in-out / linear / ease-in-out.
 */

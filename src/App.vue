@@ -6,7 +6,7 @@ import { useAuthStore } from './stores/auth'
 const auth = useAuthStore()
 const { ready } = storeToRefs(auth)
 
-/** Пока идёт page transition — обрезаем viewport, чтобы не мигал scrollbar. */
+/** While a page transition runs, clip the viewport so the scrollbar does not flash. */
 const pageTransitioning = ref(false)
 
 function onPageTransitionStart() {

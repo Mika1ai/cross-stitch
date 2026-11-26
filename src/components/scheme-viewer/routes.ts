@@ -1,4 +1,8 @@
-import { BASE_CELL } from './constants'
+import {
+  BASE_CELL,
+  ROUTE_LABEL_MIN_CELLS,
+  ROUTE_LABEL_VIEW_RATIO,
+} from './constants'
 import type { NavRoute, NavSegment } from './types'
 
 export function cellCenter(x: number, y: number) {
@@ -8,13 +12,37 @@ export function cellCenter(x: number, y: number) {
   }
 }
 
+/**
+ * Route badge height (scheme coords): ROUTE_LABEL_VIEW_RATIO of the short viewport side,
+ * capped by the shortest segment and floored at ROUTE_LABEL_MIN_CELLS.
+ */
+export function routeLabelHeight(
+  route: NavRoute,
+  viewW: number,
+  viewH: number,
+  scale: number,
+) {
+  const min = BASE_CELL * ROUTE_LABEL_MIN_CELLS
+  if (!viewW || !viewH || scale <= 0) return min
+  const target = (Math.min(viewW, viewH) * ROUTE_LABEL_VIEW_RATIO) / scale
+  let shortest = Infinity
+  for (const segment of route.segments) {
+    const a = cellCenter(segment.from.x, segment.from.y)
+    const b = cellCenter(segment.to.x, segment.to.y)
+    const length = Math.hypot(b.x - a.x, b.y - a.y)
+    if (length > 0) shortest = Math.min(shortest, length)
+  }
+  if (!Number.isFinite(shortest)) return min
+  return Math.max(min, Math.min(target, shortest))
+}
+
 export function buildRouteBetween(
   from: { x: number; y: number },
   to: { x: number; y: number },
 ): NavRoute | null {
   if (from.x === to.x && from.y === to.y) return null
 
-  // Г-путь: сначала по вертикали, потом по горизонтали
+  // L-path: vertical first, then horizontal
   const corner = { x: from.x, y: to.y }
   const segments: NavSegment[] = []
 

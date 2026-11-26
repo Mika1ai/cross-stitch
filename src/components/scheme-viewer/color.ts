@@ -1,6 +1,6 @@
 import { tinycolor } from 'vue-color'
 import type { SchemePaletteEntry } from '../../types/scheme'
-import { BASE_CELL, DONE_MARK_MIN_CELL_PX, FRAME_TINT_ALPHA } from './constants'
+import { FRAME_TINT_ALPHA } from './constants'
 
 export function parseHexRgb(hex: string) {
   const h = hex.startsWith('#') ? hex.slice(1) : hex
@@ -22,7 +22,7 @@ export function contrastInk(bg: string) {
   return luma > 0.55 ? '#000000' : '#ffffff'
 }
 
-/** Фон клетки после наложения wash (для выбора чёрной/белой иконки). */
+/** Cell background after wash (for black/white icon choice). */
 export function blendOver(baseColor: string, overlayRgba: string | null) {
   if (!overlayRgba) return baseColor
   const base = tinycolor(baseColor).toRgb()
@@ -36,17 +36,18 @@ export function blendOver(baseColor: string, overlayRgba: string | null) {
 }
 
 /**
- * Zoom-wash: RGB и max-alpha из `washColor`;
- * alpha 0…a от cellPx=DONE_MARK_MIN до max zoom.
+ * Zoom-wash: RGB and max-alpha from `washColor`;
+ * alpha 0…a from startScale to maxScale (LOD: 32 cells → max zoom).
  */
 export function softWashFill(options: {
   enabled: boolean
   washColor: string
   scale: number
+  startScale: number
   maxScale: number
 }): string | null {
   if (!options.enabled) return null
-  const start = DONE_MARK_MIN_CELL_PX / BASE_CELL
+  const start = options.startScale
   const max = options.maxScale
   if (max <= start) return null
   const t = Math.min(1, Math.max(0, (options.scale - start) / (max - start)))
@@ -62,7 +63,7 @@ export function buildInkTable(
   return palette.map((entry) => contrastInk(blendOver(entry.color, wash)))
 }
 
-export function buildColorCanvas(options: {
+export type SchemeColorPaintOptions = {
   width: number
   height: number
   cells: number[]
@@ -71,10 +72,14 @@ export function buildColorCanvas(options: {
   hiddenCodes: Set<string>
   showProgress: boolean
   progressColor: string
-}): HTMLCanvasElement {
+}
+
+/** Scheme pixels (RGBA) — no DOM; progress bake replaces done-cell colors. */
+export function paintSchemePixels(
+  data: Uint8ClampedArray,
+  options: SchemeColorPaintOptions,
+) {
   const {
-    width,
-    height,
     cells,
     palette,
     done,
@@ -82,14 +87,6 @@ export function buildColorCanvas(options: {
     showProgress,
     progressColor,
   } = options
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return canvas
-
-  const image = ctx.createImageData(width, height)
-  const data = image.data
   const rgbByPalette = palette.map((entry) => parseHexRgb(entry.color))
   const hiddenPalette = new Set(
     palette.flatMap((entry, i) => (hiddenCodes.has(entry.code) ? [i] : [])),
@@ -107,6 +104,19 @@ export function buildColorCanvas(options: {
     data[o + 2] = rgb[2]
     data[o + 3] = 255
   }
+}
+
+export function buildColorCanvas(
+  options: SchemeColorPaintOptions,
+): HTMLCanvasElement {
+  const canvas = document.createElement('canvas')
+  canvas.width = options.width
+  canvas.height = options.height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return canvas
+
+  const image = ctx.createImageData(options.width, options.height)
+  paintSchemePixels(image.data, options)
   ctx.putImageData(image, 0, 0)
   return canvas
 }

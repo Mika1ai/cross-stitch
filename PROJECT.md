@@ -1,68 +1,75 @@
-# Cross Stitch — актуальное состояние проекта
+# Cross Stitch — current project state
 
-Живой документ: **как проект устроен сейчас** (функционал, данные, UI, отрисовка).  
-Не changelog и не журнал по датам — при изменениях **переписываем** соответствующие разделы, устаревшее убираем.  
-Открытый техдолг — в секции ниже; при закрытии пункта — вычёркиваем/убираем.
+Living document: **how the project works now** (features, data, UI, rendering).  
+Not a changelog or dated journal — when behavior changes, **rewrite** the matching sections and remove stale text.  
+Open tech debt lives in the section below; remove items when done.
 
 ---
 
-## Правила работы
+## Working rules
 
-1. Проект — помощник для вышивки крестиком.
-2. Стек: Vue 3 + TypeScript + Vite + pnpm; состояние — Pinia; роутер — `vue-router`; бэкенд — Supabase (Auth + Postgres + Storage).
-3. UI-примитивы — свои в `src/components/ui/` (без внешней UI-библиотеки).
-4. Стили:
-   - `src/styles/variables.css` — дизайн-токены (`--border-width`, `--control-height`, `--opacity-ghost`, `--color-checker-*`, `--shadow-*`; цвета UI в hex; dark overrides)
-   - цвета в сторе `scheme` — всегда `#RRGGBBAA` (непрозрачные с суффиксом `ff`)
+1. The product is a cross-stitch helper.
+2. Stack: Vue 3 + TypeScript + Vite + pnpm; state — Pinia; router — `vue-router`; backend — Supabase (Auth + Postgres + Storage).
+3. UI primitives — own components in `src/components/ui/` (no external UI library).
+4. Styles:
+   - `src/styles/variables.css` — design tokens (`--border-width`, `--control-height`, `--opacity-ghost`, `--color-text-complete`, `--color-checker-*`, `--shadow-*`; UI colors in hex; dark / light overrides)
+   - colors in the `scheme` store — always `#RRGGBBAA` (opaque colors end with `ff`)
    - `src/styles/reset.css` — reset
    - `src/styles/fonts.css` — `@font-face`
-   - `src/styles/main.css` — вход, глобальное; на `body` — `-webkit-touch-callout: none` + `user-select: none` (исключения: `input` / `textarea` / `[contenteditable]`)
-   - стили фич — в самих `.vue`; толщина бордеров, focus `outline` и `outline-offset` — `var(--border-width)`
-   - `:hover`-стили UI — только в `@media (hover: hover) and (pointer: fine)` (Button / Radio / Checkbox / Toggle / ColorPicker / Input clear / gallery-card); на таче feedback через `:active` у Button
-   - нативный скроллбар в `main.css` (если где-то останется): track прозрачный; размер `--scrollbar-size`
-   - скролл в модалках: `UiScrollY` — нативный бар скрыт (ширина 0), поверх контента тонкий thumb только во время скролла
-5. Автоимпорт (`unplugin-vue-components`, `directoryAsNamespace`): `ui/Button.vue` → `<UiButton>`, `icons/palette.svg` → `<IconsPalette>` (vite-svg-loader, `fill="currentColor"`).
-5a. `UiColorPicker` (vue-color ChromePicker): токены `--vc-*` на панели мапятся на наши `--color-*`; шрифт/радиусы/бордеры через `:deep`.
-5b. `UiLoading` — анимированный крестик (`src/components/ui/Loading.vue` + `assets/icons/loading.svg`); места: boot в `App.vue`, галерея, загрузка схемы.
-6. Каталог схем и прогресс — Supabase (`schemes`, `user_progress`). Пайплайн: **картинка → схема** (palette/cells); рантайм читает схему с сервера.
-7. UI-иконки — `src/assets/icons/`; шрифты — `src/assets/fonts/` (Roboto). Глифы FA на canvas — `src/data/fa-icon-map.json` (локально, не в Supabase): lookup `fas/far …` → unicode. **Временное** решение до переработки логики символов схем — не серебряная пуля, файл потом, скорее всего, уберём.
-8. i18n: `vue-i18n`, локали `src/i18n/locales/{ru,en}.json`; `locale` / `darkTheme` / `markDoneOnSingleTap` — app-global в `user_settings` (стор `userSettings`), не localStorage.
-9. Секреты: `.env` из `.env.example` (`VITE_SUPABASE_*`).
-10. Этот файл держим в актуальном состоянии; техдолг — в секции «Технический долг».
+   - `src/styles/main.css` — entry, globals; on `body` — `-webkit-touch-callout: none` + `user-select: none` (exceptions: `input` / `textarea` / `[contenteditable]`)
+   - feature styles — in `.vue` files; border thickness, focus `outline` and `outline-offset` — `var(--border-width)`
+   - `:hover` UI styles — only in `@media (hover: hover) and (pointer: fine)` (Button / Radio / Checkbox / Toggle / ColorPicker / Input clear / Select / gallery-card); on touch, feedback via Button `:active`
+   - native scrollbar in `main.css` (if anything still uses it): transparent track; size `--scrollbar-size`
+   - modal scroll: `UiScrollY` — native bar hidden (width 0), thin overlay thumb only while scrolling
+5. Auto-import (`unplugin-vue-components`, `directoryAsNamespace`): `ui/Button.vue` → `<UiButton>`, `icons/palette.svg` → `<IconsPalette>` (vite-svg-loader, `fill="currentColor"`).
+5a. `UiButton`: prop `color` — icon/border accent (hover + `aria-pressed`; when pressed, also `surface-hover` background); optional `onHold` / `@hold` — hold for `LONG_PRESS_MS` instead of click (click after hold does not bubble; without the prop the button behaves as before).
+5b. `UiCheckbox`: prop `mark` — `'check'` (default) | `'cross'` (`close.svg` when checked).
+5c. `UiColorPicker` (vue-color ChromePicker): `--vc-*` panel tokens map to our `--color-*`; font/radii/borders via `:deep`.
+5d. `UiLoading` — animated cross (`src/components/ui/Loading.vue` + `assets/icons/loading.svg`); used in `App.vue` boot, gallery, scheme load.
+5e. `UiSelect` — custom listbox (trigger + dropdown), styled like other controls; `options: { value, label }[]`, `v-model` string. Simple: opens down, click-outside / Esc to close; no flip/portal yet.
+6. Scheme catalog and progress — Supabase (`schemes`, `user_progress`). Pipeline: **image → scheme** (palette/cells); runtime loads the scheme from the server.
+7. UI icons — `src/assets/icons/`; fonts — `src/assets/fonts/` (Roboto). FA glyphs on canvas — `src/data/fa-icon-map.json` (local, not in Supabase): lookup `fas/far …` → unicode. **Temporary** until scheme symbol logic is reworked — not a silver bullet; the file will likely go away.
+8. i18n: `vue-i18n`, locales `src/i18n/locales/{ru,en}.json`; `locale` / `darkTheme` / `markDoneOnSingleTap` — app-global in `user_settings` (store `userSettings`), not localStorage.
+9. Secrets: `.env` from `.env.example` (`VITE_SUPABASE_*`).
+10. Keep this file up to date; tech debt — “Technical debt”. Short agent guide — [`AGENTS.md`](AGENTS.md).
+11. **English-only codebase and docs.** Cyrillic is allowed only in `src/i18n/locales/ru.json`. Enforce with `pnpm check:cyrillic` (CI + occasional manual runs; not in pre-commit).
 
 ---
 
-## Структура
+## Structure
 
-| Путь | Назначение |
+| Path | Purpose |
 | --- | --- |
+| `AGENTS.md` | Short rules for AI agents; details — this file |
 | `src/App.vue` | `<RouterView />` + boot |
-| `src/router/` | Маршруты и auth-guards |
-| `src/pages/` | Auth, галерея, страница схемы |
-| `src/components/SchemeViewer.vue` | Canvas схемы, жесты, LOD |
+| `src/router/` | Routes and auth guards |
+| `src/pages/` | Auth, gallery, scheme page |
+| `src/components/SchemeViewer.vue` | Scheme canvas, gestures, LOD |
 | `src/components/scheme-viewer/` | `constants`, `types`, `routes`, `color`, `geometry` |
-| `src/components/ui/Loading.vue` | Спиннер загрузки (два крестика, приезд/уезд) |
-| `src/stores/auth.ts` | Сессия Supabase |
-| `src/stores/scheme.ts` | Текущий шаблон + done/settings; LS-first sync → `user_progress` |
+| `src/components/PaletteTable.vue` | Palette table in the modal (long-press active, progress, exclude) |
+| `src/components/ui/Loading.vue` | Loading spinner (two crosses, enter/exit) |
+| `src/stores/auth.ts` | Supabase session |
+| `src/stores/scheme.ts` | Current template + done/settings; LS-first sync → `user_progress` |
 | `src/stores/userSettings.ts` | App-global: locale / darkTheme / markDoneOnSingleTap → `user_settings` |
+| `src/lib/feature-flags.ts` | Feature flags (`NAVIGATOR_ENABLED`, etc.) |
 | `src/lib/user-settings.ts` | Fetch/upsert prefs + defaults/merge |
-| `src/lib/progress-local.ts` | Ключи/fingerprint/dirty localStorage для прогресса |
-| `src/lib/supabase.ts` | Клиент + URL превью |
-| `src/types/scheme.ts` | Типы шаблона схемы (`SchemeData` / `SchemePaletteEntry`) |
-| `src/types/database.ts` | Типы строк Supabase / `user_progress.settings` / `user_settings` |
-| `src/data/fa-icon-map.json` | Временный FA-lookup для canvas; уйдёт при переработке символов схем |
+| `src/lib/progress-local.ts` | Keys/fingerprint/dirty localStorage for progress |
+| `src/lib/supabase.ts` | Client + preview URL |
+| `src/types/scheme.ts` | Scheme template types (`SchemeData` / `SchemePaletteEntry`) |
+| `src/types/database.ts` | Supabase row types / `user_progress.settings` / `user_settings` |
+| `src/data/fa-icon-map.json` | Temporary FA lookup for canvas; goes away when scheme symbols are reworked |
 
-Зависимости: `@supabase/supabase-js`, `vue-router`, `vue-color`, `@fortawesome/fontawesome-free@5`.
+Dependencies: `vue`, `pinia`, `vue-router`, `vue-i18n`, `@supabase/supabase-js`, `vue-color`, `@fortawesome/fontawesome-free@5`.
 
 ---
 
-## Auth и роуты
+## Auth and routes
 
-Гость → `/sign-in`. После входа → `/gallery`. Сборка → `/schemes/:schemeId`.
+Guest → `/sign-in`. After sign-in → `/gallery`. Scheme → `/schemes/:schemeId`.
 
-| Путь | Доступ |
+| Path | Access |
 | --- | --- |
-| `/sign-in`, `/sign-up`, `/forgot-password`, `/confirm-email` | гости |
+| `/sign-in`, `/sign-up`, `/forgot-password`, `/confirm-email` | guests |
 | `/reset-password`, `/auth/callback` | callback / recovery |
 | `/gallery`, `/schemes/:id` | authenticated |
 
@@ -70,15 +77,15 @@ Email+password, confirm email ON. Redirect URL: `/auth/callback`.
 
 ---
 
-## Данные (Supabase)
+## Data (Supabase)
 
-- **`schemes`**: slug, title, `preview_path` (исходная пиксельная картинка + превью галереи), width/height, palette, cells. Bucket `scheme-previews` (public read).
-- **`user_progress`**: `(user_id, scheme_id)` unique — `done[]`, `settings` (цвета/тулбар/hiddenCodes…), `last_done_index`. Lazy upsert при открытии схемы.
-- **`user_settings`**: `user_id` PK — `prefs` jsonb (`locale`, `darkTheme`, `markDoneOnSingleTap`). Одна строка на пользователя; RLS только свой `user_id`.
-- Шаблон **не** копируется на пользователя. App-global prefs **не** в `user_progress` и **не** в localStorage.
-- **Image-first (будущее):** новые схемы — от картинки к `palette`/`cells`. Превью галереи — в Storage (`scheme-previews`); генерации превью в продукте нет.
+- **`schemes`**: slug, title, `preview_path` (source pixel image + gallery preview), width/height, palette, cells. Bucket `scheme-previews` (public read).
+- **`user_progress`**: `(user_id, scheme_id)` unique — `done[]`, `settings` (colors/toolbar/hiddenCodes…), `last_done_index`. Lazy upsert when opening a scheme.
+- **`user_settings`**: `user_id` PK — `prefs` jsonb (`locale`, `darkTheme`, `markDoneOnSingleTap`). One row per user; RLS own `user_id` only.
+- The template is **not** copied per user. App-global prefs are **not** in `user_progress` and **not** in localStorage.
+- **Image-first (future):** new schemes — from image to `palette`/`cells`. Gallery preview — Storage (`scheme-previews`); no in-product preview generation.
 
-### `user_settings` (SQL для Dashboard)
+### `user_settings` (SQL for Dashboard)
 
 ```sql
 create table public.user_settings (
@@ -97,291 +104,314 @@ create policy "user_settings_update_own" on public.user_settings
   for update using (auth.uid() = user_id);
 ```
 
-Дефолты prefs: `locale: "ru"`, `darkTheme: true`, `markDoneOnSingleTap: false`.  
-Гость — только in-memory defaults (ни сервер, ни LS). После логина: fetch → стор; смена в «Общее» → upsert.
+Default prefs: `locale: "ru"`, `darkTheme: true`, `markDoneOnSingleTap: false`.  
+Guest — in-memory defaults only (neither server nor LS). After login: fetch → store; change in General → upsert.
 
-### Sync прогресса (localStorage-first)
+### Progress sync (localStorage-first)
 
-Черновик всегда на устройстве; сервер — редкий бэкап между сессиями/устройствами (лимиты free-tier).
+Draft always lives on device; server is a rare backup across sessions/devices (free-tier limits).
 
-| Правило | Поведение |
+| Rule | Behavior |
 | --- | --- |
-| Ключ LS | `cross-stitch.progress.{userId}.{schemeId}` — аккаунты на одном ПК не смешиваются |
-| Правка progress | сразу в LS + флаг `dirty` (done, settings, lastDoneIndex, тулбар…) |
-| Авто на сервер | каждые **10 мин**, только если `dirty` |
-| Ручное | отдельной кнопки нет; save через confirm (уход / конфликт / sign out). Статус справа снизу: «Сохранено…» / «Есть несохранённые…» / «Сохранение…» |
-| Конфликт при открытии | local ≠ server → модалка: оставить устройство (push) / взять сервер / решить позже |
-| Уход в галерею | если `dirty` → confirm: сохранить / не сохранять / отмена |
-| Sign out | если есть dirty-черновики пользователя → confirm + опциональный flush всех dirty |
-| Вкладка | `visibilitychange` (hidden) → LS + попытка save; `beforeunload` если dirty |
-| Cookies | не используем для прогресса |
+| LS key | `cross-stitch.progress.{userId}.{schemeId}` — accounts on one PC stay separate |
+| Progress edit | immediately to LS + `dirty` (done, settings, lastDoneIndex, toolbar…) |
+| Auto to server | every **10 min**, only if `dirty` |
+| Manual | no separate button; save via confirm (leave / conflict / sign out). Status bottom-right: “Saved…” / “Unsaved…” / “Saving…” |
+| Conflict on open | local ≠ server → modal: keep device (push) / take server / decide later |
+| Leave to gallery | if `dirty` → confirm: save / discard / cancel |
+| Sign out | if user has dirty drafts → confirm + optional flush of all dirty |
+| Tab | `visibilitychange` (hidden) → LS + save attempt; `beforeunload` if dirty |
+| Cookies | not used for progress |
 
-Код: `src/lib/progress-local.ts`, persist в `src/stores/scheme.ts`, UI — `SchemePage` / `GalleryPage` + `UiConfirmDialog`.
+Code: `src/lib/progress-local.ts`, persist in `src/stores/scheme.ts`, UI — `SchemePage` / `GalleryPage` + `UiConfirmDialog`.
 
 ---
 
-## Деплой (GitHub Pages)
+## Deploy (GitHub Pages)
 
-- Сайт: `https://mika1ai.github.io/cross-stitch/`
+- Site: `https://mika1ai.github.io/cross-stitch/`
 - Workflow: [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) — `VITE_BASE=/cross-stitch/`, SPA `404.html`
-- Локально `base` = `/` (без `VITE_BASE`)
+- Locally `base` = `/` (no `VITE_BASE`)
 - Secrets: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
 
-### PWA (тестовые устройства)
+### PWA (test devices)
 
-Тестируем standalone PWA (Add to Home Screen) на двух устройствах:
+We test standalone PWA (Add to Home Screen) on:
 - **iPhone 7** (iOS 15)
-- **iPhone SE** (2-го поколения)
+- **iPhone SE** (2nd generation)
 
-- `public/manifest.webmanifest` — `display: standalone`, относительные `start_url` / `scope` / icons (ок с `/cross-stitch/`)
-- PNG: `public/icons/apple-touch-180.png`, `pwa-192.png`, `pwa-512.png` (перегенерация: `pnpm icons:pwa`)
-- В `index.html`: apple-meta + `apple-touch-icon` + link на manifest; viewport с `maximum-scale=1.0, user-scalable=no` (pinch страницы vs canvas)
-- На iPhone: Safari → Поделиться → **На экран «Домой»** → открыть иконку (без строки Safari)
-- Service Worker пока не подключали — для Add to Home Screen на iOS не обязателен
-- Превью в карточке галереи: квадрат через `padding-bottom: 100%` (не `aspect-ratio` — фикс схлопывания на iPhone 7 / iOS 15)
+- `public/manifest.webmanifest` — `display: standalone`, relative `start_url` / `scope` / icons (OK with `/cross-stitch/`)
+- PNG: `public/icons/apple-touch-180.png`, `pwa-192.png`, `pwa-512.png`
+- In `index.html`: apple-meta + `apple-touch-icon` + manifest link; viewport with `maximum-scale=1.0, user-scalable=no` (page pinch vs canvas)
+- On iPhone: Safari → Share → **Add to Home Screen** → open the icon (no Safari chrome)
+- No Service Worker yet — not required for Add to Home Screen on iOS
+- Gallery card preview: square via `padding-bottom: 100%` (not `aspect-ratio` — collapse fix on iPhone 7 / iOS 15)
 
 ---
 
-## Данные схемы
+## Scheme data
 
-Формат строки `schemes` (типы в `src/types/scheme.ts`):
+`schemes` row shape (types in `src/types/scheme.ts`):
 
 ```ts
 {
   width: number
   height: number
   palette: { color, code, symbol, icon }[]
-  cells: number[]  // индексы в palette, длина width*height, порядок по строкам
+  cells: number[]  // palette indices, length width*height, row-major
 }
 ```
 
-- Шаблон грузится с сервера по `id`; `(0,0)` — слева сверху.
-- Отдельного `palette.json` нет — ключ только из `palette` внутри схемы.
-- Хелперы стора: `threadAt(index)`, `coordsAt(index)`.
+- Template loads from the server by `id`; `(0,0)` is top-left.
+- No separate `palette.json` — palette lives only inside the scheme.
+- Store helpers: `threadAt(index)`, `coordsAt(index)`.
 
 ---
 
-## Галерея
+## Gallery
 
-`/gallery`: карточки схем (img из Storage + % progress). Клик открывает `/schemes/:id` (ensure progress). В хедере только настройки (`SchemeSettings` `scope="general"`). Спиннер загрузки — по центру области под шапкой.
+`/gallery`: scheme cards (Storage img + % progress). Click opens `/schemes/:id` (ensure progress). Header has settings only (`SchemeSettings` `scope="general"`). Loading spinner — centered under the header.
 
-## Экран схемы
+## Scheme screen
 
-Карточка схемы на весь `100svh` (с паддингом страницы); chrome **поверх** холста (`pointer-events` только на островках). В покое через **3 с** скрывается (opacity); снова показывается при взаимодействии с канвасом (pointer/wheel). Пока открыт leave/conflict confirm — не прячется. Спиннер загрузки схемы — по центру `app-card`.
+Scheme card fills `100svh` (with page padding); chrome **over** the canvas (`pointer-events` only on islands). After **3 s** idle it hides (opacity 0, still in layout). Shows again on canvas interaction (pointer/wheel); on touch a single tap is enough. On fine-pointer hover, island hit-targets stay active while hidden so moving the cursor over toolbar/nav areas reveals chrome (and keeps it while the pointer stays there). Stays visible while leave/conflict confirm is open. Scheme loading spinner — centered in `app-card`.
 
-| Островок | Позиция | Состав |
+| Island | Position | Contents |
 | --- | --- | --- |
-| Верх | один flex-ряд без wrap (`space-between`): режимы слева, nav справа; режимы → колонка, если горизонтально не влезают рядом с nav | палитра/сетка/навигатор/компас/прогресс · настройки + галерея |
-| Sync | справа снизу | только статус sync (без кнопки save) |
+| Top | one flex row no wrap (`space-between`): modes left, nav right; modes → column if they do not fit beside nav | palette/grid/navigator/compass/progress · settings + gallery |
+| Sync | bottom-right | sync status only (no save button) |
 
-**Выход из аккаунта** — в **Настройки → Общее** (кнопка видна при сессии; с галереи `scope="general"`, со схемы — в полной панели настроек). Confirm dirty (save / discard / cancel) как у leave.
+**Sign out** — in **Settings → General** (visible when signed in; from gallery `scope="general"`, from scheme — full settings). Dirty confirm (save / discard / cancel) same as leave.
 
-**Режимы:**
+**Modes:**
 
-| Кнопка | Поведение |
+| Button | Behavior |
 | --- | --- |
-| Палитра | Модалка с таблицей; `aria-pressed` + цвет `activeCodeColor`, если выбран код |
-| Сетка | Toggle `showBlocks` (стор, default выкл.); цвет `gridColor` |
-| Навигатор | **Скрыт из UI** до реворка (`NAVIGATOR_ENABLED = false`); код и поля settings сохранены |
-| Компас | Toggle `showCompass` (стор); цвет `compassColor` |
-| Прогресс | Toggle `showProgress` (персистится): при zoom out (< 12) done → `progressColor` в `colorCanvas`, крестики скрыты; на крупном зуме — обычный вид. Без отдельного auto-флага |
+| Palette | Modal with table; `aria-pressed` + `activeCodeColor` when a code is selected. Hold (`UiButton` `@hold`, `LONG_PRESS_MS`) with an active code clears `activeCode` without opening the modal |
+| Grid | Toggle `showBlocks` (store, default off); color `gridColor` |
+| Navigator | **Hidden from UI** until rework (`NAVIGATOR_ENABLED = false`); code and settings fields kept |
+| Compass | Toggle `showCompass` (store); color `compassColor` |
+| Progress | Toggle `showProgress` (persisted): on zoom out (> 32 cells along the short viewport side) done → `progressColor` in `colorCanvas`, crosses hidden; at large zoom — normal view. No separate auto flag |
 
-`UiButton`: prop `color` задаёт акцент; виден при **hover** (только иконка/бордер) и при **`aria-pressed`** (ещё и фон `surface-hover`).
-
----
-
-## Палитра
-
-- Модалка на весь экран (`UiModal`: Teleport, Esc, scroll-lock, swipe-handle вниз).
-- Поиск по коду (`code.includes`, pattern цифры/дефис), общий прогресс по **нескрытым** кодам.
-- Таблица: символ поверх swatch цвета | код | radio «Активный» | checkbox «Исключить» (`hiddenCodes`). Без CSS `subgrid` (iOS 15): `thead`/`tbody`/`tr` → `display: contents`.
-- Активный код в списке поднимается **первым** (остальной порядок как в схеме / после фильтра поиска).
-- Скрытый код: не в общем прогрессе; уже в `done` остаются, но крестики/progress-bake не рисуются; цвет на canvas остаётся.
-- Разделители строк с боковым inset (`--space-4`), как секции в настройках — не на всю ширину.
-- `done` по цвету из стора (`doneCountByColor`).
-- Radio / акцент выбора: `activeCodeColor`. Повторный выбор снимает `activeCode`.
-- Long-press клетки на схеме (~1 с) — toggle того же кода в палитре; двойной тап — toggle «готово» (если компас выкл.).
+Button accent/hold — see rule 5a; hold is used only on the palette button here.
 
 ---
 
-## Схема (Canvas)
+## Palette
 
-`SchemeViewer`: один canvas, мир в единицах `BASE_CELL = 8` (логич. px на клетку).
+- Full-screen modal (`UiModal`: Teleport, Esc, scroll-lock, swipe-handle down).
+- Search by code (`code.includes`, digits/hyphen pattern); overall progress over **all** codes (exclude does not affect it).
+- Headerless table: symbol over color swatch | code | `done/total` (completed colors default to `100%`; click toggles view, percent floors, 100% only when fully done; local state, not persisted) | “Exclude” checkbox (`hiddenCodes`, `UiCheckbox` `mark="cross"`). Active code — row long-press (`LONG_PRESS_MS`, same as canvas; move > 8 px cancels) or Enter. No CSS `subgrid` (iOS 15): `tbody`/`tr` → `display: contents`.
+- Active row: cell (`td`) background — `activeCodeColor` with alpha `40` (~25%); because `tr` uses `display: contents`, background is on cells, not the row.
+- Order: active code **first**, completed colors (`done >= total`) — **last**, rest as in the scheme / after search filter.
+- Completed color: code and count text — `--color-text-complete` (solid hex ≈ text @ 35% on surface; no opacity / color-mix for iOS 15); swatch and checkbox stay full opacity.
+- Hidden code: still counted in overall progress; already in `done` stay, but crosses/progress-bake are not drawn; canvas fill color remains.
+- Rows span full table width (side `--space-4` is padding on first/last cell); dividers and active highlight also full width.
+- `done` per color from the store (`doneCountByColor`).
+- Long-pressing the active row again clears `activeCode`.
+- Long-press a scheme cell (~1 s) — toggle that code in the palette; double-tap — toggle done (if compass is off).
 
-### Жесты
+---
 
-- Pan одним пальцем / мышью.
-- Pinch-zoom; wheel-zoom на десктопе.
-- «Готово»: по умолчанию двойной тап; если `markDoneOnSingleTap` — один тап (Настройки → Общее, `user_settings.prefs`).
-- Одинарный тап → компас (если режим компаса вкл.; тогда mark не ставится).
-- Long-press → выбор цвета в палитре.
-- Зум: min ≈ чтобы вдоль упорной оси влезало `1.25` схемы; max — `cellPx = 60` (`MAX_CELL_PX`).
-- Полоски ориентации (ghost, стиль как `UiScrollY`): справа и снизу показывают, где окно относительно холста; видны во время pan/zoom, гаснут через 750 мс. Не перетаскиваются.
+## Scheme (Canvas)
 
-### «Готово»
+`SchemeViewer`: one canvas; world units `BASE_CELL = 8` (logical px per cell).
 
-- Множество индексов клеток в сторе (`done`), `lastDoneIndex` для навигатора.
-- Отрисовка только при `cellPx >= DONE_MARK_MIN_CELL_PX` (**12**): заливка `doneVeilColor` + белый крест (~75% диагонали). Ниже порога — **ничего** (ни вуаль, ни крест).
-- Двойной тап ставит/снимает «готово» только когда крестики видны (`canMarkDone`); long-press выбора цвета от зума не зависит.
-- Толщина креста — общая `accentStrokeWidth()` (см. ниже).
+### Gestures
 
-### Акцентные штрихи
+- Pan with one finger / mouse.
+- Pinch-zoom; wheel-zoom on desktop.
+- “Done”: double-tap by default; if `markDoneOnSingleTap` — single tap (Settings → General, `user_settings.prefs`).
+- Single tap → compass (when compass mode is on; then mark is not set).
+- Long-press → pick color in the palette.
+- Zoom: min ≈ `1.25` schemes along the constraining axis; max — `6` cells along the short viewport side (`MAX_ZOOM_CELLS_IN_VIEW`).
+- Orientation rails (ghost, same style as `UiScrollY`): right and bottom show where the window sits on the canvas; visible during pan/zoom, fade after 750 ms. Not draggable.
 
-- Одна формула на рамки, крестики, линии/плашки маршрута:  
+### “Done”
+
+- Set of cell indices in the store (`done`), `lastDoneIndex` for the navigator.
+- Drawn only at zoom `<= DONE_MARKS_CELLS_IN_VIEW` (**32** cells on the short side): `doneVeilColor` fill + white cross (~75% of diagonal). Below that — **nothing** (no veil, no cross).
+- Double-tap marks/unmarks only when crosses are visible (`canMarkDone`); long-press color pick is independent of zoom.
+- Cross stroke width — shared `accentStrokeWidth()` (see below).
+
+### Accent strokes
+
+- One formula for frames, crosses, route lines/badges:  
   `accentStrokeWidth() = max(ACCENT_STROKE_CSS_PX / scale, ACCENT_STROKE_MIN)`  
-  константы в `scheme-viewer/constants.ts` (CSS px **1.5**, min **0.35**).
+  constants in `scheme-viewer/constants.ts` (CSS px **1.5**, min **0.35**).
 
-### Активный код
+### Active code
 
-- Видимые клетки с `activeCode`: подложка акцентом @ **25%** alpha + **общий периметр островов** (только рёбра без соседа того же кода; сосед по схеме, не по viewport).
-- Nav/compass endpoints: полные рамки-клетки (батч по стилю) + та же подложка 25%; на активной клетке ring сдвинут наружу от периметра.
+- Visible cells with `activeCode`: accent underlay @ **25%** alpha + **shared island perimeter** (only edges without a same-code neighbor; neighbor is by scheme, not viewport).
+- Nav/compass endpoints: full cell frames (batched by style) + same 25% underlay; on the active cell the ring is shifted outward from the perimeter.
 
-### Блок-сетка
+### Block grid
 
-- Шаг `gridSize` (default 10), цвет `gridColor`; включается кнопкой, **без** LOD-порога.
+- Step `gridSize` (default 10), color `gridColor`; toggled by button, **no** LOD threshold.
 
-### Мелкая разлиновка
+### Fine cell dividers
 
-- Границы клеток, цвет `cellDividerColor` (alpha), только visible range, при `cellPx >= 24`.
+- Cell borders, color `cellDividerColor` (alpha), visible range only, at `<= 16` cells on the short side.
 
-### Символы
+### Symbols
 
-- Текст Roboto или FA через временный `fa-icon-map.json` (lookup по `palette.icon`); ink чёрный/белый по контрасту с цветом клетки после wash.
-- При `cellPx >= 24`; ink кэшируется таблицей на палитру + строку wash.
+- Roboto text or FA via temporary `fa-icon-map.json` (lookup by `palette.icon`); ink black/white by contrast with cell color after wash.
+- At `<= 16` cells on the short side; ink cached per palette + wash string.
 
 ### Zoom-wash
 
-- Toggle `softenColorsOnZoom` (default вкл.), цвет `washColor`.
-- Alpha: 0 при `cellPx = 12` → полный alpha на max zoom (`cellPx = 60`) линейно. Ниже 12 — wash нет.
+- Toggle `softenColorsOnZoom` (default on), color `washColor`.
+- Alpha: 0 at 32 cells on the short side → full alpha at max zoom (6 cells), linear. Finer than that — no wash.
 
 ### Focus-veil
 
-- При активном навигаторе (есть маршрут) или компасе (есть from/to): полупрозрачный `veilColor` на весь viewport.
-- Focus-клетки **не** вырезаются и не перерисовываются — остаются под veil; поверх — только рамки и маршруты.
+- When navigator is active (has a route) or compass (has from/to): translucent `veilColor` over the whole viewport.
+- Focus cells are **not** cut out or redrawn — they stay under the veil; only frames and routes sit on top.
 
-### Навигатор (скрыт, ждёт реворка)
+### Navigator (hidden, awaiting rework)
 
-UI кнопки и настроек выключен флагом `NAVIGATOR_ENABLED` в `src/lib/feature-flags.ts`. Логика в `SchemeViewer` / сторе пока на месте.
+Toolbar button and settings section gated by `NAVIGATOR_ENABLED` in `src/lib/feature-flags.ts`. Logic in `SchemeViewer` / store still present.
 
-- От `lastDoneIndex` — ближайшая несделанная того же цвета; Г-путь (сначала вертикаль, потом горизонталь), подписи, стрелка на цели.
-- Цвета: `navigatorColor` / `navigatorSecondaryColor`.
-- Снятие отметки с последней клетки — путь пропадает, режим остаётся вкл.
+- From `lastDoneIndex` — nearest unfinished cell of the same color; L-path (vertical then horizontal), labels, arrow at target.
+- Colors: `navigatorColor` / `navigatorSecondaryColor`.
+- Unmarking the last cell clears the path; mode stays on.
 
-### Компас
+### Compass
 
-- Тап 1 и тап 2 — две клетки, Г-путь между ними.
-- Пока компас вкл., тап не ставит «готово»; после пути следующий тап начинает новый замер.
-- Цвета: `compassColor` / `compassSecondaryColor`.
+- Tap 1 and tap 2 — two cells, L-path between them.
+- After tap 2 (and when enabling the mode if both points already exist) — smooth (`FOCUS_ANIMATION_MS`) zoom/pan: path bbox fits the central `FOCUS_WINDOW_RATIO` (80%) window on both axes and is centered; scale within normal clamp. Any pointer/wheel cancels the animation.
+- While compass is on, tap does not mark done; after a path the next tap starts a new measurement.
+- Colors: `compassColor` / `compassSecondaryColor`.
+- Number badges on segments (compass and navigator) — centered on the segment; height = `ROUTE_LABEL_VIEW_RATIO` (10%) of the short viewport side, clamped: max = shortest segment length, min = `ROUTE_LABEL_MIN_CELLS` (0.75 cell). Font/padding/radius scale with height; all badges on a path share one size.
 
 ---
 
-## Порядок слоёв canvas (снизу вверх)
+## Canvas layer order (bottom → top)
 
-1. Фон viewport canvas — из CSS `.scheme-viewer` (`--color-surface-hover`)
-2. Заливка схемы (`colorCanvas`)
+1. Viewport canvas background — from CSS `.scheme-viewer` (`--color-surface-hover`)
+2. Scheme fill (`colorCanvas`)
 3. Zoom-wash
-4. Мелкая сетка (`>= 24`)
-5. Блок-сетка (если вкл.)
-6. Символы (`>= 24`)
-7. Готовые: veil + крест (`>= 12`; ниже порога слой пуст)
-8. Focus-veil (навигатор/компас)
-9. Рамки: tint 25% + обводка (active — периметр островов; nav/compass — rect)
-10. Маршруты (линия, стрелка, цифры)
+4. Fine grid (`<= 16` cells)
+5. Block grid (if on)
+6. Symbols (`<= 16` cells)
+7. Done: veil + cross (`<= 32` cells; finer — empty)
+8. Focus-veil (navigator/compass)
+9. Frames: 25% tint + stroke (active — island perimeter; nav/compass — rect)
+10. Routes (line, arrow, digits)
 
 ---
 
-## LOD и кламп зума (под рукой)
+## LOD and zoom clamp (quick ref)
 
-`cellPx = BASE_CELL * scale` (`BASE_CELL = 8` в `scheme-viewer/constants.ts`).  
-Все пороги ниже — в **CSS-пикселях клетки на экране**, не в логических единицах схемы.
+All thresholds are in **cells along the short viewport side** (`N = min(viewW, viewH) / (BASE_CELL * scale)`), not pixels: same on any screen. Smaller `N` → larger zoom. Constants in `scheme-viewer/constants.ts`; scale from `N` — `scaleForCellsInView()` (`geometry.ts`).
 
-| `cellPx` | Что происходит |
+| Cells on short side | What happens |
 | --- | --- |
-| **min** (`fit / 1.25`) | Нижняя граница зума: вдоль упорной оси влезает ~1.25 схемы |
-| ниже **12** | Нет крестиков «готово», жест mark выкл.; wash нет. Если `showProgress` — bake прогресса (done → `progressColor`) |
-| **12** (`DONE_MARK_MIN_CELL_PX`) | Появляются крестики + вуаль done; double-tap mark; **старт** zoom-wash (alpha → 0) |
-| **12…60** | Wash нарастает линейно: `t = (scale - 1.5) / (maxScale - 1.5)` |
-| от **24** | Мелкая сетка клеток (`cellDivider`) + символы/иконки |
-| **60** (`MAX_CELL_PX`) | Потолок зума; **апогей** wash (полная alpha из `washColor`) |
+| **min** (`fit / 1.25`) | Zoom floor: ~1.25 schemes along the constraining axis |
+| more than **32** | No done crosses, mark gesture off; no wash. If `showProgress` — progress bake (done → `progressColor`) |
+| **32** (`DONE_MARKS_CELLS_IN_VIEW`) | Done crosses + veil; mark; **start** of zoom-wash (alpha → 0) |
+| **32…6** | Wash ramps linearly with scale |
+| **16** or fewer (`DETAIL_CELLS_IN_VIEW`) | Fine cell grid (`cellDivider`) + symbols/icons |
+| **6** (`MAX_ZOOM_CELLS_IN_VIEW`) | Zoom ceiling; **peak** wash (full alpha from `washColor`) |
 
-Старт при открытии: ~`fit * 0.98` (внутри `[min, max]`).
+On iPhone (~375 px) 32 / 16 / 6 ≈ former 12 / 24 / 60 px per cell.
 
-**Не зависят от этих порогов:** блок-сетка (`showBlocks`), рамки active/nav/compass, маршруты, focus-veil, long-press выбора кода.
+Open start: ~`fit * 0.98` (inside `[min, max]`).
 
----
-
-## Настройки (`SchemeSettings`)
-
-Prop `scope`: `all` (схема) | `general` (галерея и др. вне схемы — только «Общее»).
-
-Внешняя панель с бордером; внутри `UiScrollY`; секции разделены линиями (не отдельные карточки).
-
-**Общее** (стор `userSettings` → `user_settings.prefs`) — язык; тёмная тема; «отмечать одним нажатием»; **выйти** (если есть сессия). Default prefs: `ru` / dark / off. Доступно и вне схемы.
-
-**Отображение**
-
-- Приглушение при зуме (toggle) + цвет приглушения (`washColor`, alpha)
-- Цвет veil (`veilColor`, alpha)
-- Цвет готовых (`doneVeilColor`, alpha)
-- Цвет разделения (`cellDividerColor`, alpha)
-
-**Активные клетки** — `activeCodeColor` (alpha)
-
-**Сетка** — размер блока + `gridColor` (alpha)
-
-**Навигатор** — скрыт до реворка; поля цветов в settings остаются.  
-**Компас** — основной цвет с alpha; вторичный (плашки) — без alpha
-
-**Прогресс** — `progressColor` (alpha); сам режим — кнопка тулбара (`showProgress`)
-
-Внизу: **Сбросить по умолчанию** → `resetSettings()` (только поля настроек; done / моды / точки компаса не трогает).
+**Independent of these thresholds:** block grid (`showBlocks`), active/nav/compass frames, routes, focus-veil, long-press code pick.
 
 ---
 
-## Стор `scheme` (кратко)
+## Settings (`SchemeSettings`)
 
-Патч полей — через `updateStore(partial)` (тулбар, настройки, компас).  
-Отдельные действия с логикой: `toggleCell`, `toggleActiveCode`, `setCodeHidden`.
+Prop `scope`: `all` (scheme) | `general` (gallery and other non-scheme — General only).
 
-| Поле | Смысл |
+Outer panel with border; inside `UiScrollY`; sections separated by lines (not separate cards).
+
+**General** (store `userSettings` → `user_settings.prefs`) — language (`UiSelect`); dark theme; “mark with a single tap”; **sign out** (if session). Default prefs: `ru` / dark / off. Available outside the scheme too.
+
+**Display**
+
+- Soften on zoom (toggle) + wash color (`washColor`, alpha)
+- Veil color (`veilColor`, alpha)
+- Done color (`doneVeilColor`, alpha)
+- Divider color (`cellDividerColor`, alpha)
+
+**Active cells** — `activeCodeColor` (alpha)
+
+**Grid** — block size + `gridColor` (alpha)
+
+**Navigator** — hidden until rework; color fields remain in settings.  
+**Compass** — primary color with alpha; secondary (badges) — no alpha
+
+**Progress** — `progressColor` (alpha); mode itself is the toolbar button (`showProgress`)
+
+Bottom: **Reset to defaults** → `resetSettings()` (settings fields only; does not touch done / modes / compass points).
+
+---
+
+## `scheme` store (brief)
+
+Field patches go through `updateStore(partial)` (toolbar, settings, compass).  
+Separate logic actions: `toggleCell`, `toggleActiveCode`, `setCodeHidden`.
+
+| Field | Meaning |
 | --- | --- |
-| `done` / `lastDoneIndex` | Готовые клетки (last — старт навигатора) |
-| `hiddenCodes` | Коды вне общего прогресса / без крестиков (Set не чистит `done`) |
-| `compassFrom` / `compassTo` | Точки компаса (в `settings`, переживают уход со схемы) |
-| `activeCode` / `activeCodeColor` | Выбор нитки + цвет маркера |
-| `gridSize` / `gridColor` | Блок-сетка |
-| `cellDividerColor` | Мелкая разлиновка |
-| `navigator*` / `compass*` | Цвета маршрутов и плашек |
+| `done` / `lastDoneIndex` | Done cells (last — navigator start) |
+| `hiddenCodes` | Codes without crosses / progress-bake and without mark (Set does not clear `done`) |
+| `compassFrom` / `compassTo` | Compass points (in `settings`, survive leaving the scheme) |
+| `activeCode` / `activeCodeColor` | Thread selection + marker color |
+| `gridSize` / `gridColor` | Block grid |
+| `cellDividerColor` | Fine dividers |
+| `navigator*` / `compass*` | Route and badge colors |
 | `softenColorsOnZoom` / `washColor` | Zoom-wash |
 | `veilColor` | Focus-veil |
-| `doneVeilColor` | Затемнение готовой клетки |
-| `showBlocks` / `showNavigator` / `showCompass` | Моды тулбара (сетка / навигатор / компас) |
-| `showProgress` / `progressColor` | Режим прогресса (bake на zoom out) + цвет done |
-| `doneCountByColor` | Прогресс в палитре |
+| `doneVeilColor` | Done-cell dimming |
+| `showBlocks` / `showNavigator` / `showCompass` | Toolbar modes (grid / navigator / compass) |
+| `showProgress` / `progressColor` | Progress mode (bake on zoom out) + done color |
+| `doneCountByColor` | Palette progress |
 
-Стор `userSettings`: `locale`, `darkTheme`, `markDoneOnSingleTap` — см. раздел данных выше.
+Store `userSettings`: `locale`, `darkTheme`, `markDoneOnSingleTap` — see data section above.
 
 ---
 
-## Технический долг
+## Technical debt
 
-Проект в целом здоровый; большой rewrite не нужен. Ниже — горячие точки и пробелы, к которым можно вернуться позже.
+The project is generally healthy; no big rewrite needed. Hot spots and gaps to revisit later:
 
-### Горячие точки
+### Hot spots
 
-- **`SchemeViewer.vue` (~1.4k строк)** — рисование canvas, жесты, rails в одном SFC. Хелперы уже в `scheme-viewer/`, но draw + pointer всё ещё внутри. Имеет смысл постепенно вынести в модули/composables без смены поведения.
-- **`scheme.ts` (~760 строк)** — UI-состояние схемы + sync / dirty / conflict / discard в одном сторе. Плотный, но связный; позже можно отделить session UI от sync/draft при том же публичном API.
+- **`SchemeViewer.vue` (~1.4k lines)** — canvas draw, gestures, rails in one SFC. Helpers already live in `scheme-viewer/`, but draw + pointer are still inside. Worth splitting into modules/composables without behavior change.
+- **`scheme.ts` (~760 lines)** — scheme UI state + sync / dirty / conflict / discard in one store. Dense but coherent; later split session UI from sync/draft with the same public API.
 
-### Пробелы (не поломки)
+### Gaps (not breakages)
 
-- **Нет автотестов** — особенно жалко `progress-local`, conflict / discard / flush.
-- **`fa-icon-map.json`** — временный FA-lookup на canvas; уйдёт при переработке символов схем (см. правила выше).
-- **Perf на слабых устройствах** — ink-кэш (A) уже есть; при необходимости дальше: реже перерисовывать символы / отдельный слой (B), атлас глифов вместо `fillText` (C). Целевой контекст: iPhone 7 и pan/zoom при `cellPx >= 24`.
-- **Навигатор — реворк** — сейчас скрыт (`NAVIGATOR_ENABLED = false` в `src/lib/feature-flags.ts`): нет кнопки на тулбаре и секции в настройках; код маршрута/цветов не удалён. Вернуть UI после переработки UX (сейчас считается сырым).
+- **`fa-icon-map.json`** — temporary FA lookup on canvas; goes away when scheme symbols are reworked (see rules above).
+- **Perf on weak devices** — ink cache (A) exists; if needed next: redraw symbols less often / separate layer (B), glyph atlas instead of `fillText` (C). Target context: iPhone 7 and pan/zoom at detail LOD (`<= 16` cells).
+- **Navigator rework** — currently hidden (`NAVIGATOR_ENABLED = false` in `src/lib/feature-flags.ts`): no toolbar button or settings section; route/color code not deleted. Bring UI back after UX rework (currently considered raw).
 
-### Опциональный порядок (value / risk)
+### Automated tests (Vitest)
 
-1. Реворк навигатора → снова включить `NAVIGATOR_ENABLED`.
-2. Точечные unit-тесты на sync/discard/conflict.
-3. Нарезка draw/pointer из `SchemeViewer`.
-4. Разделение UI vs sync в сторе `scheme`.
+Goal — protect **data and zoom logic**, not UI gestures or iOS PWA. Command: `pnpm test` (watch: `pnpm test:watch`). Files: `src/**/*.test.ts`.
+
+**Gate:** Husky `pre-commit` runs `pnpm test` and `vue-tsc -b` — failing blocks the commit (escape hatch only `git commit --no-verify`). CI runs `pnpm test` and `pnpm check:cyrillic` before the Pages build.
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| 1 | Sync: `progress-local`, `mergeProgressSettings` | done |
+| 2 | LOD/zoom: `geometry` (+ `focusCellsTarget`) | done |
+| 3 | Routes: `buildRouteBetween`, `routeLabelHeight`, `buildNavRouteFromDone` | done |
+| 4 | Color: `softWashFill`, `contrastInk` / `blendOver`, `paintSchemePixels` (progress bake) | done |
+| 5 | Store sync: conflict / resolve / discard / flush (`scheme.test.ts`, mocked `schemes-api`) | done |
+| 5b | `formatSyncDiffMessage`, `mergeUserSettingsPrefs` | done |
+| later | Gesture E2E / Auth integration — **not** near-term scope | open |
+
+Pure compass autofocus logic — `focusCellsTarget` in `geometry.ts`; pixel bake — `paintSchemePixels` in `color.ts` (canvas wrapper untested against DOM).
+
+Not covered yet: pinch/pan/long-press in `SchemeViewer`, Vue UI snapshots, Auth/Supabase integration.
+
+### Optional order (value / risk)
+
+1. Navigator rework → turn `NAVIGATOR_ENABLED` back on.
+2. Split draw/pointer out of `SchemeViewer`.
+3. Split UI vs sync in the `scheme` store.

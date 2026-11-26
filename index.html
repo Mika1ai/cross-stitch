@@ -9,15 +9,15 @@
     <meta name="theme-color" content="#161514" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Крестик" />
+    <meta name="apple-mobile-web-app-title" content="Cross Stitch" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <title>Вышивка крестиком</title>
+    <title>Cross Stitch</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-180.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <script>
       (() => {
-        /* До загрузки prefs с сервера — дефолт тёмной темы (USER_SETTINGS_DEFAULTS). */
+        /* Before server prefs load — dark theme default (USER_SETTINGS_DEFAULTS). */
         document.documentElement.dataset.theme = 'dark'
         document
           .querySelector('meta[name="theme-color"]')

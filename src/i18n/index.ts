@@ -2,11 +2,8 @@ import { createI18n } from 'vue-i18n'
 import en from './locales/en.json'
 import ru from './locales/ru.json'
 
-/** Доступные языки UI (nativeName — как показывать в списке). */
-export const SUPPORTED_LOCALES = [
-  { code: 'ru', nativeName: 'Русский' },
-  { code: 'en', nativeName: 'English' },
-] as const
+/** Supported UI locales (display labels come from i18n). */
+export const SUPPORTED_LOCALES = [{ code: 'ru' }, { code: 'en' }] as const
 
 export type AppLocale = (typeof SUPPORTED_LOCALES)[number]['code']
 

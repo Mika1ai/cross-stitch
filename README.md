@@ -1,8 +1,9 @@
 # Cross Stitch
 
-Помощник для вышивки крестиком: Vue 3 + TypeScript + Vite + Pinia + pnpm.
+Cross-stitch helper: Vue 3 + TypeScript + Vite + Pinia + pnpm.
 
-Актуальное описание проекта (в т.ч. техдолг): [PROJECT.md](./PROJECT.md).
+Current project description (including tech debt): [PROJECT.md](./PROJECT.md).  
+Short guide for AI agents: [AGENTS.md](./AGENTS.md).
 
 ```bash
 pnpm install

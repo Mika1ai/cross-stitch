@@ -1,7 +1,7 @@
 {
-  "name": "Вышивка крестиком",
-  "short_name": "Крестик",
-  "description": "Помощник для вышивки крестиком",
+  "name": "Cross Stitch",
+  "short_name": "Stitch",
+  "description": "Cross-stitch helper",
   "lang": "ru",
   "dir": "ltr",
   "start_url": "./",

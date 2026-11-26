@@ -9,7 +9,7 @@ body {
   line-height: var(--leading-normal);
   color: var(--color-text);
   background: var(--color-bg);
-  /* PWA / UI: без системного long-press (Lookup, копирование) и выделения текста */
+  /* PWA / UI: no system long-press (Lookup, copy) or text selection */
   -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
@@ -27,7 +27,7 @@ textarea,
   min-height: 100svh;
 }
 
-/* Скроллбар: прозрачный track, тонкий thumb */
+/* Scrollbar: transparent track, thin thumb */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-border) transparent;
