@@ -4,6 +4,7 @@ import {
   buildNavRouteFromDone,
   buildRouteBetween,
   cellCenter,
+  findFirstUndoneByCode,
   routeLabelHeight,
 } from './routes'
 
@@ -85,6 +86,22 @@ describe('routeLabelHeight', () => {
     const view = 400
     const target = (view * 0.1) / scale
     expect(routeLabelHeight(long, view, 800, scale)).toBeCloseTo(target)
+  })
+})
+
+describe('findFirstUndoneByCode', () => {
+  const palette = [{ code: '310' }, { code: '321' }]
+  // cells: 310, 321, 310, 310
+  const cells = [0, 1, 0, 0]
+
+  it('returns the first row-major unfinished cell of the code', () => {
+    expect(findFirstUndoneByCode(cells, palette, '310', new Set([0]))).toBe(2)
+  })
+
+  it('returns null when every cell of the code is done', () => {
+    expect(
+      findFirstUndoneByCode(cells, palette, '310', new Set([0, 2, 3])),
+    ).toBeNull()
   })
 })
 

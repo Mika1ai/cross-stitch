@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { contrastInk } from './scheme-viewer/color'
-import { LONG_PRESS_MS } from './scheme-viewer/constants'
+import { DBL_TAP_MS, LONG_PRESS_MS } from './scheme-viewer/constants'
 import { useSchemeStore } from '../stores/scheme'
 
 export type PaletteRow = {
@@ -17,6 +17,11 @@ export type PaletteRow = {
 
 defineProps<{
   rows: PaletteRow[]
+}>()
+
+const emit = defineEmits<{
+  /** Double-tap a row: jump to first unfinished cell of that code. */
+  jump: [code: string]
 }>()
 
 const { t } = useI18n()
@@ -50,6 +55,9 @@ const activeRowTint = computed(() => `${activeCodeColor.value.slice(0, 7)}40`)
 
 let pressTimer: ReturnType<typeof setTimeout> | null = null
 let pressStart: { x: number; y: number } | null = null
+let pressMoved = false
+let lastTapAt = 0
+let lastTapCode: string | null = null
 
 function cancelPress() {
   if (pressTimer) clearTimeout(pressTimer)
@@ -60,10 +68,13 @@ function cancelPress() {
 function startPress(e: PointerEvent, code: string) {
   if (e.pointerType === 'mouse' && e.button !== 0) return
   cancelPress()
+  pressMoved = false
   pressStart = { x: e.clientX, y: e.clientY }
   pressTimer = setTimeout(() => {
     pressTimer = null
     pressStart = null
+    lastTapCode = null
+    lastTapAt = 0
     schemeStore.toggleActiveCode(code)
   }, LONG_PRESS_MS)
 }
@@ -72,7 +83,35 @@ function movePress(e: PointerEvent) {
   if (!pressStart) return
   const dx = e.clientX - pressStart.x
   const dy = e.clientY - pressStart.y
-  if (dx * dx + dy * dy > MOVE_TOLERANCE_PX * MOVE_TOLERANCE_PX) cancelPress()
+  if (dx * dx + dy * dy > MOVE_TOLERANCE_PX * MOVE_TOLERANCE_PX) {
+    pressMoved = true
+    cancelPress()
+  }
+}
+
+/** Stop the hold timer without killing tap detection (leave often precedes up on touch). */
+function pausePressTimer() {
+  if (pressTimer) {
+    clearTimeout(pressTimer)
+    pressTimer = null
+  }
+}
+
+function endPress(code: string) {
+  // Long-press already fired (or never started) — not a tap.
+  const wasQuickTap = pressStart != null && !pressMoved
+  cancelPress()
+  if (!wasQuickTap) return
+
+  const now = performance.now()
+  if (lastTapCode === code && now - lastTapAt <= DBL_TAP_MS) {
+    lastTapCode = null
+    lastTapAt = 0
+    emit('jump', code)
+    return
+  }
+  lastTapCode = code
+  lastTapAt = now
 }
 
 onBeforeUnmount(cancelPress)
@@ -94,9 +133,9 @@ onBeforeUnmount(cancelPress)
           tabindex="0"
           @pointerdown="startPress($event, row.code)"
           @pointermove="movePress"
-          @pointerup="cancelPress"
+          @pointerup="endPress(row.code)"
           @pointercancel="cancelPress"
-          @pointerleave="cancelPress"
+          @pointerleave="pausePressTimer"
           @keydown.enter.prevent="schemeStore.toggleActiveCode(row.code)"
           @contextmenu.prevent
         >
@@ -114,18 +153,24 @@ onBeforeUnmount(cancelPress)
               >
                 <i v-if="row.icon" :class="row.icon" />
                 <template v-else>{{ row.symbol ?? '' }}</template>
-              </span>            </div>
+              </span>
+            </div>
           </td>
           <td class="palette-table__code">{{ row.code }}</td>
           <td
             class="palette-table__count"
             @pointerdown.stop
+            @pointerup.stop
             @click="togglePercent(row.code)"
           >
             <template v-if="showPercent(row)">{{ percent(row) }}%</template>
             <template v-else>{{ row.done }}/{{ row.total }}</template>
           </td>
-          <td class="palette-table__hidden" @pointerdown.stop>
+          <td
+            class="palette-table__hidden"
+            @pointerdown.stop
+            @pointerup.stop
+          >
             <UiCheckbox
               mark="cross"
               :model-value="hiddenCodes.has(row.code)"

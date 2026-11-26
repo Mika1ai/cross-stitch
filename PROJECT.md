@@ -20,7 +20,7 @@ Open tech debt lives in the section below; remove items when done.
    - feature styles — in `.vue` files; border thickness, focus `outline` and `outline-offset` — `var(--border-width)`
    - `:hover` UI styles — only in `@media (hover: hover) and (pointer: fine)` (Button / Radio / Checkbox / Toggle / ColorPicker / Input clear / Select / gallery-card); on touch, feedback via Button `:active`
    - native scrollbar in `main.css` (if anything still uses it): transparent track; size `--scrollbar-size`
-   - modal scroll: `UiScrollY` — native bar hidden (width 0), thin overlay thumb only while scrolling
+   - modal scroll: `UiScrollY` — vertical only (`overflow-x: hidden`, `touch-action: pan-y`; avoids iOS horizontal rubber-band); native bar hidden (width 0), thin overlay thumb only while scrolling
 5. Auto-import (`unplugin-vue-components`, `directoryAsNamespace`): `ui/Button.vue` → `<UiButton>`, `icons/palette.svg` → `<IconsPalette>` (vite-svg-loader, `fill="currentColor"`).
 5a. `UiButton`: prop `color` — icon/border accent (hover + `aria-pressed`; when pressed, also `surface-hover` background); optional `onHold` / `@hold` — hold for `LONG_PRESS_MS` instead of click (click after hold does not bubble; without the prop the button behaves as before).
 5b. `UiCheckbox`: prop `mark` — `'check'` (default) | `'cross'` (`close.svg` when checked).
@@ -46,7 +46,7 @@ Open tech debt lives in the section below; remove items when done.
 | `src/pages/` | Auth, gallery, scheme page |
 | `src/components/SchemeViewer.vue` | Scheme canvas, gestures, LOD |
 | `src/components/scheme-viewer/` | `constants`, `types`, `routes`, `color`, `geometry` |
-| `src/components/PaletteTable.vue` | Palette table in the modal (long-press active, progress, exclude) |
+| `src/components/PaletteTable.vue` | Palette table in the modal (long-press active, double-tap jump, progress, exclude) |
 | `src/components/ui/Loading.vue` | Loading spinner (two crosses, enter/exit) |
 | `src/stores/auth.ts` | Supabase session |
 | `src/stores/scheme.ts` | Current template + done/settings; LS-first sync → `user_progress` |
@@ -201,7 +201,7 @@ Button accent/hold — see rule 5a; hold is used only on the palette button here
 
 - Full-screen modal (`UiModal`: Teleport, Esc, scroll-lock, swipe-handle down).
 - Search by code (`code.includes`, digits/hyphen pattern); overall progress over **all** codes (exclude does not affect it).
-- Headerless table: symbol over color swatch | code | `done/total` (completed colors default to `100%`; click toggles view, percent floors, 100% only when fully done; local state, not persisted) | “Exclude” checkbox (`hiddenCodes`, `UiCheckbox` `mark="cross"`). Active code — row long-press (`LONG_PRESS_MS`, same as canvas; move > 8 px cancels) or Enter. No CSS `subgrid` (iOS 15): `tbody`/`tr` → `display: contents`.
+- Headerless table: symbol over color swatch | code | `done/total` (completed colors default to `100%`; click toggles view, percent floors, 100% only when fully done; local state, not persisted) | “Exclude” checkbox (`hiddenCodes`, `UiCheckbox` `mark="cross"`). Active code — row long-press (`LONG_PRESS_MS`, same as canvas; move > 8 px cancels) or Enter. Double-tap (`DBL_TAP_MS`) — set that code active, close the modal, zoom to the first unfinished cell of the code (row-major via `focusFirstUndoneForCode` / `pendingViewFocus`, same `focusCells` animation as compass). Count / exclude do not trigger jump. No CSS `subgrid` (iOS 15): `tbody`/`tr` → `display: contents`.
 - Active row: cell (`td`) background — `activeCodeColor` with alpha `40` (~25%); because `tr` uses `display: contents`, background is on cells, not the row.
 - Order: active code **first**, completed colors (`done >= total`) — **last**, rest as in the scheme / after search filter.
 - Completed color: code and count text — `--color-text-complete` (solid hex ≈ text @ 35% on surface; no opacity / color-mix for iOS 15); swatch and checkbox stay full opacity.
@@ -353,7 +353,7 @@ Bottom: **Reset to defaults** → `resetSettings()` (settings fields only; does 
 ## `scheme` store (brief)
 
 Field patches go through `updateStore(partial)` (toolbar, settings, compass).  
-Separate logic actions: `toggleCell`, `toggleActiveCode`, `setCodeHidden`.
+Separate logic actions: `toggleCell`, `toggleActiveCode`, `setCodeHidden`, `focusFirstUndoneForCode` (palette jump).
 
 | Field | Meaning |
 | --- | --- |
@@ -361,6 +361,7 @@ Separate logic actions: `toggleCell`, `toggleActiveCode`, `setCodeHidden`.
 | `hiddenCodes` | Codes without crosses / progress-bake and without mark (Set does not clear `done`) |
 | `compassFrom` / `compassTo` | Compass points (in `settings`, survive leaving the scheme) |
 | `activeCode` / `activeCodeColor` | Thread selection + marker color |
+| `pendingViewFocus` | One-shot cell for camera focus (palette double-tap → `SchemeViewer`) |
 | `gridSize` / `gridColor` | Block grid |
 | `cellDividerColor` | Fine dividers |
 | `navigator*` / `compass*` | Route and badge colors |

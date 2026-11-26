@@ -48,6 +48,12 @@ const codeQuery = ref('')
 const bootError = ref('')
 const leaveOpen = ref(false)
 const leaveBusy = ref(false)
+const paletteModalRef = ref<{ close: () => void } | null>(null)
+
+function onPaletteJump(code: string) {
+  schemeStore.focusFirstUndoneForCode(code)
+  paletteModalRef.value?.close()
+}
 const conflictBusy = ref(false)
 
 const CHROME_IDLE_MS = 3000
@@ -371,7 +377,7 @@ function onConflictLater() {
             class="app-shell__island app-shell__island--modes"
             :data-stacked="modesStacked ? 'true' : undefined"
           >
-            <UiModal :title="t('palette.title')">
+            <UiModal ref="paletteModalRef" :title="t('palette.title')">
               <template #trigger>
                 <UiButton
                   :aria-label="t('toolbar.palette')"
@@ -402,7 +408,10 @@ function onConflictLater() {
                 <p class="palette-overall">{{ overallProgress }}</p>
               </div>
 
-              <PaletteTable :rows="filteredPaletteRows" />
+              <PaletteTable
+                :rows="filteredPaletteRows"
+                @jump="onPaletteJump"
+              />
             </UiModal>
 
             <UiButton

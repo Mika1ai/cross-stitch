@@ -60,6 +60,7 @@ const {
   activeCode,
   activeCodeColor,
   hiddenCodes,
+  pendingViewFocus,
   showBlocks,
   gridSize,
   gridColor,
@@ -260,6 +261,13 @@ function handleCompassTap(cell: { x: number; y: number }) {
 watch(showCompass, (on, wasOn) => {
   if (!on || wasOn || !compassFrom.value || !compassTo.value) return
   focusCells(compassFrom.value, compassTo.value)
+})
+
+/** Palette double-tap: zoom to the requested cell, then clear the one-shot. */
+watch(pendingViewFocus, (cell) => {
+  if (!cell) return
+  focusCells(cell, cell)
+  schemeStore.clearViewFocus()
 })
 
 let focusRaf = 0

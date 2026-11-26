@@ -57,6 +57,8 @@ function closeModal() {
   open.value = false
 }
 
+defineExpose({ close: closeModal })
+
 function onHandlePointerDown(event: PointerEvent) {
   if (isDismissing.value) return
   if (event.button !== 0) return

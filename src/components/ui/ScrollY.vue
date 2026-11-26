@@ -114,7 +114,10 @@ onBeforeUnmount(() => {
 .scroll-y__viewport {
   flex: 1 1 auto;
   min-height: 0;
-  overflow: auto;
+  /* Y-only: overflow:auto rubber-bands horizontally on iOS 15 even when content fits. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  touch-action: pan-y;
   scrollbar-width: none;
 }
 

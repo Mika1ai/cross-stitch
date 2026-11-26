@@ -29,6 +29,7 @@ import {
   fetchScheme,
   saveUserProgress,
 } from '../lib/schemes-api'
+import { findFirstUndoneByCode } from '../components/scheme-viewer/routes'
 import type {
   SchemeCellPos,
   UserProgressSettings,
@@ -118,6 +119,8 @@ export const useSchemeStore = defineStore('scheme', () => {
   const washColor = ref(SCHEME_SETTINGS_DEFAULTS.washColor)
   const showProgress = ref(false)
   const progressColor = ref(SCHEME_SETTINGS_DEFAULTS.progressColor)
+  /** One-shot camera focus request (palette jump → SchemeViewer). */
+  const pendingViewFocus = ref<SchemeCellPos | null>(null)
 
   const patchable = {
     done,
@@ -216,6 +219,36 @@ export const useSchemeStore = defineStore('scheme', () => {
     updateStore({
       activeCode: activeCode.value === code ? null : code,
     })
+  }
+
+  function requestViewFocus(cell: SchemeCellPos) {
+    pendingViewFocus.value = { x: cell.x, y: cell.y }
+  }
+
+  function clearViewFocus() {
+    pendingViewFocus.value = null
+  }
+
+  /**
+   * Set active code and focus the first unfinished cell of that code
+   * (row-major). Returns false if the template is missing or all cells done.
+   */
+  function focusFirstUndoneForCode(code: string) {
+    updateStore({ activeCode: code })
+    const data = template.value
+    if (!data) return false
+    const index = findFirstUndoneByCode(
+      data.cells,
+      data.palette,
+      code,
+      done.value,
+    )
+    if (index == null) return false
+    requestViewFocus({
+      x: index % data.width,
+      y: Math.floor(index / data.width),
+    })
+    return true
   }
 
   function setCodeHidden(code: string, hidden: boolean) {
@@ -732,6 +765,10 @@ export const useSchemeStore = defineStore('scheme', () => {
     updateStore,
     toggleCell,
     toggleActiveCode,
+    focusFirstUndoneForCode,
+    pendingViewFocus,
+    requestViewFocus,
+    clearViewFocus,
     setCodeHidden,
     threadAt,
     coordsAt,

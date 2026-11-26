@@ -76,6 +76,22 @@ export function buildRouteBetween(
   }
 }
 
+/**
+ * First unfinished cell of `code` in row-major order, or null if none.
+ */
+export function findFirstUndoneByCode(
+  cells: number[],
+  palette: ReadonlyArray<{ code: string }>,
+  code: string,
+  done: Set<number>,
+): number | null {
+  for (let i = 0; i < cells.length; i++) {
+    if (done.has(i)) continue
+    if (palette[cells[i]!]?.code === code) return i
+  }
+  return null
+}
+
 export function buildNavRouteFromDone(
   fromIndex: number,
   cellsLength: number,
