@@ -1,3 +1,4 @@
+import { TEMP_HIDDEN_SCHEME_SLUGS_BY_USER } from './feature-flags'
 import { supabase } from './supabase'
 import {
   defaultProgressSettings,
@@ -10,10 +11,12 @@ import type {
   UserProgressSettings,
 } from '../types/database'
 
+type SchemeListRow = SchemeListItem & { slug: string }
+
 export async function listSchemesWithProgress(userId: string) {
   const { data: schemes, error: schemesError } = await supabase
     .from('schemes')
-    .select('id, title, preview_path, width, height')
+    .select('id, slug, title, preview_path, width, height')
     .order('title', { ascending: true })
 
   if (schemesError) throw schemesError
@@ -31,12 +34,17 @@ export async function listSchemesWithProgress(userId: string) {
     doneByScheme.set(row.scheme_id, done)
   }
 
-  return (schemes as SchemeListItem[] | null)?.map((scheme) => {
-    const total = scheme.width * scheme.height
-    const done = doneByScheme.get(scheme.id) ?? 0
-    const percent = total === 0 ? 0 : Math.round((done / total) * 100)
-    return { ...scheme, done, total, percent }
-  }) ?? []
+  const hiddenSlugs = new Set(TEMP_HIDDEN_SCHEME_SLUGS_BY_USER[userId] ?? [])
+
+  return ((schemes as SchemeListRow[] | null) ?? [])
+    .filter((scheme) => !hiddenSlugs.has(scheme.slug))
+    .map((scheme) => {
+      const total = scheme.width * scheme.height
+      const done = doneByScheme.get(scheme.id) ?? 0
+      const percent = total === 0 ? 0 : Math.round((done / total) * 100)
+      const { slug: _slug, ...item } = scheme
+      return { ...item, done, total, percent }
+    })
 }
 
 export async function fetchScheme(schemeId: string) {

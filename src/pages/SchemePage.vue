@@ -508,7 +508,9 @@ function onConflictLater() {
 
 <style scoped>
 .app-shell {
-  height: 100svh;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
   padding: var(--space-2);
 }
 

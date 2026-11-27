@@ -97,9 +97,10 @@ onMounted(() => {
 <style scoped>
 .gallery-page {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--space-4);
-  min-height: 100svh;
+  min-height: 100%;
   padding: var(--space-4);
   background: var(--color-bg);
 }
@@ -142,10 +143,16 @@ onMounted(() => {
   list-style: none;
 }
 
+.gallery-grid > li {
+  display: flex;
+  min-height: 0;
+}
+
 .gallery-card {
   display: flex;
   flex-direction: column;
   width: 100%;
+  height: 100%;
   padding: 0;
   overflow: hidden;
   border: var(--border-width) solid var(--color-border);
@@ -200,14 +207,21 @@ onMounted(() => {
 
 .gallery-card__meta {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
+  justify-content: space-between;
   gap: var(--space-1);
   padding: var(--space-3);
 }
 
 .gallery-card__name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-size: var(--text-md);
   font-weight: var(--font-medium);
+  line-height: var(--leading-tight);
   color: var(--color-text);
 }
 

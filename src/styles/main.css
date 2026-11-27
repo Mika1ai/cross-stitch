@@ -3,6 +3,10 @@
 @import './reset.css';
 @import './auth.css';
 
+html {
+  background: var(--color-bg);
+}
+
 body {
   font-family: var(--font-sans);
   font-size: var(--text-md);
@@ -23,8 +27,17 @@ textarea,
   -webkit-user-select: text;
 }
 
+/*
+ * iOS PWA (`black-translucent`): page draws under the status bar.
+ * Safari sets env(safe-area-inset-*); we don't hardcode the px value.
+ */
 #app {
-  min-height: 100svh;
+  box-sizing: border-box;
+  height: 100svh;
+  height: 100dvh;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  background: var(--color-bg);
 }
 
 /* Scrollbar: transparent track, thin thumb */
