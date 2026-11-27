@@ -142,7 +142,7 @@ We test standalone PWA (Add to Home Screen) on:
 
 - `public/manifest.webmanifest` — `display: standalone`, relative `start_url` / `scope` / icons (OK with `/cross-stitch/`)
 - PNG: `public/icons/apple-touch-180.png`, `pwa-192.png`, `pwa-512.png`
-- In `index.html`: apple-meta + `apple-touch-icon` + manifest link; viewport with `maximum-scale=1.0, user-scalable=no` (page pinch vs canvas); `apple-mobile-web-app-status-bar-style=black-translucent` so the page draws under the status bar (avoids iOS frosted strip). `#app` pads with `env(safe-area-inset-*)` — values come from Safari/WebKit per device, not hardcoded. After changing this meta, re-add the Home Screen icon.
+- In `index.html`: apple-meta + `apple-touch-icon` + manifest link; viewport with `maximum-scale=1.0, user-scalable=no` (page pinch vs canvas); `apple-mobile-web-app-status-bar-style=default` so iOS paints a solid status-bar strip from `theme-color` (avoids the frosted `black` bar on recent iOS, and the bottom dead-band that `black-translucent` can leave). After changing this meta, re-add the Home Screen icon.
 - On iPhone: Safari → Share → **Add to Home Screen** → open the icon (no Safari chrome)
 - No Service Worker yet — not required for Add to Home Screen on iOS
 - Gallery card preview: square via `padding-bottom: 100%` (not `aspect-ratio` — collapse fix on iPhone 7 / iOS 15)
@@ -390,7 +390,7 @@ The project is generally healthy; no big rewrite needed. Hot spots and gaps to r
 - **`fa-icon-map.json`** — temporary FA lookup on canvas; goes away when scheme symbols are reworked (see rules above).
 - **Perf on weak devices** — ink cache (A) exists; if needed next: redraw symbols less often / separate layer (B), glyph atlas instead of `fillText` (C). Target context: iPhone 7 and pan/zoom at detail LOD (`<= 16` cells).
 - **Navigator rework** — currently hidden (`NAVIGATOR_ENABLED = false` in `src/lib/feature-flags.ts`): no toolbar button or settings section; route/color code not deleted. Bring UI back after UX rework (currently considered raw).
-- **TEMP gallery hide** — `TEMP_HIDDEN_SCHEME_SLUGS_BY_USER` in `feature-flags.ts` (+ filter in `listSchemesWithProgress`): hides `alien-vs-predator` from one user in the gallery only. **Delete soon** (hardcoded one-off, not a product feature).
+- **TEMP gallery hide** — `TEMP_SCHEME_SLUGS_VISIBLE_ONLY_TO_USERS` in `feature-flags.ts` (+ filter in `listSchemesWithProgress`): hides `alien-vs-predator` from everyone except one allowlisted user (gallery only). **Delete soon** (hardcoded one-off, not a product feature).
 
 ### Automated tests (Vitest)
 

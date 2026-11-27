@@ -44,22 +44,19 @@ function onPageTransitionEnd() {
 
 <style scoped>
 .app-root {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 100%;
+  min-height: 100svh;
 }
 
 .app-root[data-page-transition] {
+  height: 100svh;
   overflow: hidden;
 }
 
 .app-boot {
   display: flex;
-  flex: 1 1 auto;
   align-items: center;
   justify-content: center;
-  min-height: 100%;
+  min-height: 100svh;
   background: var(--color-bg);
 }
 </style>

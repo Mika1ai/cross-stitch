@@ -210,10 +210,10 @@ onBeforeUnmount(() => {
 
 .modal {
   position: fixed;
-  top: calc(var(--space-2) + env(safe-area-inset-top, 0px));
-  right: calc(var(--space-2) + env(safe-area-inset-right, 0px));
+  top: var(--space-2);
+  right: var(--space-2);
   bottom: 0;
-  left: calc(var(--space-2) + env(safe-area-inset-left, 0px));
+  left: var(--space-2);
   z-index: 50;
   margin: 0;
   padding: 0;

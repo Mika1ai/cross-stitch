@@ -1,4 +1,4 @@
-import { TEMP_HIDDEN_SCHEME_SLUGS_BY_USER } from './feature-flags'
+import { TEMP_SCHEME_SLUGS_VISIBLE_ONLY_TO_USERS } from './feature-flags'
 import { supabase } from './supabase'
 import {
   defaultProgressSettings,
@@ -34,10 +34,12 @@ export async function listSchemesWithProgress(userId: string) {
     doneByScheme.set(row.scheme_id, done)
   }
 
-  const hiddenSlugs = new Set(TEMP_HIDDEN_SCHEME_SLUGS_BY_USER[userId] ?? [])
-
   return ((schemes as SchemeListRow[] | null) ?? [])
-    .filter((scheme) => !hiddenSlugs.has(scheme.slug))
+    .filter((scheme) => {
+      const allowedUsers = TEMP_SCHEME_SLUGS_VISIBLE_ONLY_TO_USERS[scheme.slug]
+      if (!allowedUsers) return true
+      return allowedUsers.includes(userId)
+    })
     .map((scheme) => {
       const total = scheme.width * scheme.height
       const done = doneByScheme.get(scheme.id) ?? 0

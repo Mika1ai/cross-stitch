@@ -8,10 +8,10 @@ export const NAVIGATOR_ENABLED = false
 
 /**
  * TEMP — remove soon (see PROJECT.md → Technical debt).
- * Gallery only: hide these scheme slugs from the listed user ids.
+ * Gallery only: these slugs are hidden from everyone except the listed user ids.
  */
-export const TEMP_HIDDEN_SCHEME_SLUGS_BY_USER: Readonly<
+export const TEMP_SCHEME_SLUGS_VISIBLE_ONLY_TO_USERS: Readonly<
   Record<string, readonly string[]>
 > = {
-  '597381b4-366f-4e79-8847-0f202bbd301d': ['alien-vs-predator'],
+  'alien-vs-predator': ['f47f5193-ec48-4388-9a23-298c083fc6fe'],
 }

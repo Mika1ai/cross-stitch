@@ -97,10 +97,9 @@ onMounted(() => {
 <style scoped>
 .gallery-page {
   display: flex;
-  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--space-4);
-  min-height: 100%;
+  min-height: 100svh;
   padding: var(--space-4);
   background: var(--color-bg);
 }

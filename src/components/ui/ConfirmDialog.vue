@@ -105,10 +105,7 @@ function onSecondary() {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: calc(var(--space-4) + env(safe-area-inset-top, 0px))
-    calc(var(--space-4) + env(safe-area-inset-right, 0px))
-    calc(var(--space-4) + env(safe-area-inset-bottom, 0px))
-    calc(var(--space-4) + env(safe-area-inset-left, 0px));
+  padding: var(--space-4);
 }
 
 .confirm__backdrop {
