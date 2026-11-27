@@ -391,6 +391,7 @@ The project is generally healthy; no big rewrite needed. Hot spots and gaps to r
 - **Perf on weak devices** — ink cache (A) exists; if needed next: redraw symbols less often / separate layer (B), glyph atlas instead of `fillText` (C). Target context: iPhone 7 and pan/zoom at detail LOD (`<= 16` cells).
 - **Navigator rework** — currently hidden (`NAVIGATOR_ENABLED = false` in `src/lib/feature-flags.ts`): no toolbar button or settings section; route/color code not deleted. Bring UI back after UX rework (currently considered raw).
 - **TEMP gallery hide** — `TEMP_SCHEME_SLUGS_VISIBLE_ONLY_TO_USERS` in `feature-flags.ts` (+ filter in `listSchemesWithProgress`): hides `alien-vs-predator` from everyone except one allowlisted user (gallery only). **Delete soon** (hardcoded one-off, not a product feature).
+- **TEMP iOS top blur fix** — `.ios-top-blur-fix` in `App.vue` (standalone-only fixed strip + `background-clip: text`). Experiment against frosted status bar on recent iOS; **delete if it does nothing**.
 
 ### Automated tests (Vitest)
 

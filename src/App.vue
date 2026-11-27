@@ -25,6 +25,8 @@ function onPageTransitionEnd() {
     class="app-root"
     :data-page-transition="pageTransitioning ? '' : undefined"
   >
+    <!-- TEMP: iOS standalone status-bar blur experiment — remove if useless. -->
+    <div class="ios-top-blur-fix" aria-hidden="true" />
     <div v-if="!ready" class="app-boot" aria-busy="true">
       <UiLoading />
     </div>
@@ -58,6 +60,22 @@ function onPageTransitionEnd() {
   justify-content: center;
   min-height: 100svh;
   background: var(--color-bg);
+}
+
+/* TEMP: WebKit paint nudge for frosted status bar in standalone PWA. */
+@media (display-mode: standalone) {
+  .ios-top-blur-fix {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 11px;
+    z-index: 999999;
+    pointer-events: none;
+    background-color: var(--color-bg);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
 }
 </style>
 
